@@ -1,0 +1,796 @@
+<meta charset="utf-8">
+<title>แผนที่หอพักกรุงเทพ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, personal
+   IDEA a printed city transit map with my dorm shortlist pinned on it
+   PICTURE the map itself: river, roads, MRT/BTS lines, shaded zones, pins coloured by zone, filled = in budget
+   COLOUR paper ground, ink, MRT blue + BTS greens, zone hues, red accent for over-budget
+   TYPE IBM Plex Sans Thai throughout
+   LAYOUT desktop: filter+list column left, map fills, detail drawer right */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121417);--panel:light-dark(#ffffff,#181b20);--ink:light-dark(#16181d,#e8e6e1);--mute:light-dark(#5d6169,#9aa0a8);--line:light-dark(#e3e0d9,#2a2e35);
+--land:light-dark(#f3efe6,#1a1d22);--water:light-dark(#a9cfe4,#23415a);--road:light-dark(#d8d0c0,#30353d);--park:light-dark(#cfe3c0,#1f3324);
+--mrt:#1f4fa8;--btss:#5fb544;--btsl:#00808a;--gold:#c9a227;--arl:#c4342d;
+--ok:light-dark(#1e8a4c,#4cc47e);--bad:light-dark(#d1352b,#ff6b5e);--accent:light-dark(#16181d,#f2efe8);--chip:light-dark(#f2f0eb,#22262d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:380px 1fr;grid-template-rows:auto 1fr;height:100%}
+header{grid-column:1/-1;display:flex;align-items:center;gap:28px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:26px;line-height:1.1;margin:0;letter-spacing:-.01em;font-weight:700}
+header .sub{color:var(--mute);font-size:13.5px}
+.stats{margin-left:auto;display:flex;gap:22px}
+.stat b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;background:var(--panel)}
+.filters{padding:14px 18px;border-bottom:1px solid var(--line);display:grid;gap:12px}
+.flabel{font-size:13px;color:var(--mute);margin-bottom:5px;display:flex;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:99px;padding:3px 11px;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.chip:hover{border-color:var(--mute)}
+.range{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr auto;gap:8px}
+.qw{position:relative}.qw input{width:100%;box-sizing:border-box;border-width:1.5px}.qw input:focus{outline:2px solid #2563eb;outline-offset:0}
+.qres{position:absolute;left:0;top:calc(100% + 4px);width:340px;max-height:420px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.2);z-index:30;padding:4px}
+.qi{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:6px 8px;cursor:pointer}.qi:hover,.qi.on{background:var(--chip)}.qi i{width:10px;height:10px;border-radius:50%;flex:none;margin-top:6px}.qi b{display:block;font-size:14px;line-height:1.3}.qi small{color:var(--mute);font-size:12px}
+.qn{font-size:12px;color:var(--mute);padding:4px 8px}
+input[type=search],select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:15px}
+.list{overflow-y:auto;flex:1;padding:6px 10px 20px}
+.count{font-size:13px;color:var(--mute);padding:6px 8px}
+.card{display:grid;grid-template-columns:14px 1fr auto;gap:2px 10px;padding:10px 8px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.card:hover,.card.hov{background:var(--chip)}
+.card.sel{border-color:var(--ink)}
+.card .dot{width:12px;height:12px;border-radius:50%;margin-top:6px;grid-row:1/3}
+.card .nm{font-weight:600;line-height:1.3}
+.card .meta{grid-column:2;font-size:13px;color:var(--mute)}
+.card .tot{grid-row:1/3;grid-column:3;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.card .tot small{display:block;font-weight:500;font-size:13px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+main{position:relative;overflow:hidden;background:var(--land)}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#map:active{cursor:grabbing}
+.pin{cursor:pointer}
+.pin text{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.st text,.lbl{font-size:13px;paint-order:stroke;stroke:var(--land);stroke-width:4px;fill:var(--ink)}
+.zl{font-size:15px;font-weight:700;paint-order:stroke;stroke:var(--land);stroke-width:5px;letter-spacing:.01em}
+.rd{font-size:13px;fill:var(--mute);paint-order:stroke;stroke:var(--land);stroke-width:4px;font-style:italic}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 13px;box-shadow:0 6px 22px rgba(0,0,0,.16);width:280px;font-size:13.5px;z-index:5}
+.tip b{font-size:15px;display:block;line-height:1.3}
+.tip .g{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin-top:6px}
+.tip .g span:nth-child(odd){color:var(--mute)}
+.legend{position:absolute;left:14px;top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:13px;display:grid;gap:4px}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend.min>div{display:none}
+.lgt{border:0;background:none;padding:0 0 2px;cursor:pointer;font-weight:700;font-size:13px;display:flex;justify-content:space-between;gap:16px;color:var(--ink)}
+.lgt span:last-child{color:var(--mute);font-weight:500}
+.legend.min .lgt{padding:0}
+.legend .ln{width:26px;height:5px;border-radius:3px}
+.zoomb{position:absolute;right:14px;bottom:14px;display:grid;gap:6px}
+.zoomb button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:19px;cursor:pointer}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:440px;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:20px 22px 40px;z-index:6;box-shadow:-10px 0 30px rgba(0,0,0,.08)}
+.drawer h2{font-size:24px;line-height:1.2;margin:6px 0 2px;letter-spacing:-.01em}
+.close{position:sticky;top:0;float:right;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:2px 10px;cursor:pointer}
+.zchip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.zchip i{width:10px;height:10px;border-radius:50%}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 8px}
+.figs div{background:var(--chip);border-radius:10px;padding:8px 10px}
+.figs span{font-size:13px;color:var(--mute);display:block}
+.figs b{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;border-radius:5px;background:var(--chip);position:relative;margin:8px 0 2px;overflow:visible}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.sec{margin-top:18px}
+.sec h3{font-size:15px;margin:0 0 6px;font-weight:700}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;font-size:14px}
+.kv span:nth-child(odd){color:var(--mute)}
+.rev{border-left:3px solid var(--line);padding:4px 0 4px 10px;margin:8px 0;font-size:14px}
+.rev .h{font-size:13px;color:var(--mute)}
+.rate{display:flex;gap:6px}
+.rate button{width:40px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:700}
+.rate button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.rate button.clr{width:auto;padding:0 12px;font-weight:500}
+.timg{display:block;width:calc(100% + 26px);margin:-10px -13px 8px;height:150px;object-fit:cover;border-radius:12px 12px 0 0}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;cursor:zoom-in;background:var(--chip)}
+.gal img.big{grid-column:1/-1;aspect-ratio:16/10}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:20;display:grid;place-items:center}
+.lb img{max-width:88vw;max-height:84vh;border-radius:8px}
+.lb button{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:26px;cursor:pointer}
+.lb .cnt{position:absolute;bottom:18px;color:#fff;font-size:14px}
+.mine{background:light-dark(#fff6d8,#2c2716);border-radius:10px;padding:10px 12px;font-size:14px}
+.btn{display:inline-block;margin-top:14px;background:var(--accent);color:var(--bg);text-decoration:none;border-radius:10px;padding:8px 16px;font-weight:600}
+details summary{cursor:pointer;font-weight:700;font-size:15px}
+.note{font-size:13px;color:var(--mute)}
+.empty{padding:30px 10px;color:var(--mute);text-align:center}
+.hbtns{display:flex;gap:8px}
+.hb{border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:7px 13px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.hb:hover{border-color:var(--mute)}
+.hb b{background:var(--accent);color:var(--bg);border-radius:99px;padding:0 7px;margin-left:6px;font-size:12px}
+.hb.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.sc{display:inline-block;min-width:30px;text-align:center;border-radius:6px;padding:0 5px;font-size:12.5px;font-weight:700;background:var(--chip);border:1px solid var(--line);color:var(--ink)}
+.stag{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;font-weight:600;color:#fff;margin-left:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15;display:grid;place-items:center}
+.mbox{background:var(--panel);border-radius:16px;width:min(1120px,94vw);max-height:90vh;overflow:auto;padding:22px 26px 26px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mbox h2{margin:0 0 2px;font-size:22px}
+.mbox h3{font-size:15px;margin:0 0 6px}
+.cols{display:grid;grid-template-columns:360px 1fr;gap:30px;margin-top:16px}
+.wt{display:grid;grid-template-columns:150px 1fr 34px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.wt i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.num{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.num input{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 8px;text-align:right;font-variant-numeric:tabular-nums;width:100%}
+.top{display:grid;grid-template-columns:34px 1fr auto;gap:2px 12px;padding:10px 12px;border-radius:12px;cursor:pointer;border:1px solid var(--line);margin-bottom:8px}
+.top:hover{background:var(--chip)}
+.top .rk{font-size:24px;font-weight:700;grid-row:1/4;line-height:1.2}
+.top .big{font-size:22px;font-weight:700;text-align:right;grid-row:1/3;grid-column:3}
+.top .m{grid-column:2}
+.top .m{font-size:13px;color:var(--mute)}
+.sbar{display:flex;height:9px;border-radius:5px;overflow:hidden;background:var(--chip);grid-column:2/4;margin-top:4px}
+.cmp{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;table-layout:fixed}
+.cmp th,.cmp td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp th{color:var(--mute);font-weight:500;width:190px}
+.cmp thead td{font-weight:700;font-size:15px;cursor:pointer}
+.cmp td.best{background:light-dark(#e7f5ec,#173123);font-weight:600}
+.cmp img{width:100%;height:140px;object-fit:cover;border-radius:8px;display:block}
+.cmp .x{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:1px 8px;cursor:pointer;font-size:13px}
+.pipe{display:flex;flex-wrap:wrap;gap:6px}
+.pipe button{border:1px solid var(--line);background:var(--chip);border-radius:99px;padding:3px 11px;font-size:13.5px;cursor:pointer}
+.pipe button.on{color:#fff;border-color:transparent}
+textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;resize:vertical;min-height:58px;color:inherit;margin-top:8px}
+input[type=date]{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:3px 8px}
+.warnbox{background:light-dark(#fde8e6,#3a1d1b);color:var(--bad);border-radius:10px;padding:8px 12px;font-size:14px;margin-top:8px}
+.okbox{background:light-dark(#e7f5ec,#173123);color:var(--ok);border-radius:10px;padding:8px 12px;font-size:14px;margin-top:8px}
+.sim{display:block;margin-top:6px}
+.sim text{font-size:12px;fill:var(--mute)}
+.pl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:16px}
+.pcol h3{display:flex;gap:8px;align-items:center}
+.pitem{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;cursor:pointer;font-size:14px}
+.pitem:hover{background:var(--chip)}
+.pitem .m{font-size:13px;color:var(--mute)}
+.hrt{border:0;background:none;cursor:pointer;font-size:18px;line-height:1;padding:0 2px;color:var(--mute)}
+.hrt.on{color:#e63946}
+.card.rej .nm s{color:var(--mute)}.rjt{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;font-weight:600;margin-left:4px;background:var(--chip);color:var(--mute);border:1px solid var(--line)}
+.hbig.rjb.on{background:var(--ink);color:var(--bg)}.drawer h2 s{color:var(--mute)}
+.rjbox{margin-top:8px;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:6px;font-size:14px}.rjbox select,.rjbox input{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 8px}
+.mlb.rej span{text-decoration:line-through;color:var(--mute)}
+.flow{display:flex;align-items:flex-start;gap:0;margin:10px 0 12px}.fn{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:64px;max-width:96px;font-size:12.5px;line-height:1.25}.fn b{font-size:12.5px;margin-top:4px}.fn span{color:var(--mute);font-size:11.5px}
+.fi{width:42px;height:42px;border-radius:50%;background:var(--chip);border:1px solid var(--line);display:grid;place-items:center;font-size:21px}
+.fa{flex:1;display:flex;flex-direction:column;align-items:center;min-width:40px;padding-top:4px}.fa span{font-size:11.5px;color:var(--mute);white-space:nowrap;text-align:center}.fa i{display:block;width:100%;height:2px;background:var(--ink);position:relative;margin-top:6px;opacity:.55}.fa i:after{content:'';position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:8px solid var(--ink);border-right:0}
+.mcs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mc{text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 11px;cursor:pointer;opacity:.72}.mc.on{opacity:1;border-color:#2563eb;box-shadow:0 0 0 2px light-dark(#dbe7ff,#1b2c4f)}
+.mh{display:flex;align-items:center;gap:6px;margin-bottom:4px}.mh span{font-size:20px}.mh em{margin-left:auto;font-style:normal;font-size:11px;background:#2563eb;color:#fff;border-radius:99px;padding:0 7px}
+.mr{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}.mr b{color:var(--ink);font-variant-numeric:tabular-nums}
+.mbig{font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}.mbig small{font-size:12px;font-weight:500;color:var(--mute)}.msub{font-size:11.5px;color:var(--mute);line-height:1.3;margin-top:2px}
+.msum{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--chip)}.mst{display:flex;justify-content:space-between;align-items:baseline}.mst b{font-size:22px}
+.sbar2{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0}.mleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px}.mleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.cbox{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0 10px;background:var(--bg)}.cbox summary{font-size:14px;font-weight:600}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 6px}.cgrid label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mute);gap:2px}.cgrid label.wide{grid-column:1/-1}.cgrid input{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 8px;font-size:14px;color:var(--ink)}
+.lnk{border:0;background:none;padding:0;color:#2563eb;text-decoration:underline;cursor:pointer;font-size:inherit}.ftag{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;font-weight:600;margin-right:4px;background:light-dark(#e7f5ec,#173123);color:var(--ok)}
+.hbig{border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:4px 12px;cursor:pointer;font-size:14px;font-weight:600;margin-top:8px}
+.hbig.on{background:#e63946;border-color:#e63946;color:#fff}
+.eye .bob{animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.eye .bob{animation:none}}
+.cmpb{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:0 7px;font-size:12px;cursor:pointer;margin-left:6px;color:var(--mute);vertical-align:1px}
+.cmpb.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.tray{position:absolute;left:16px;bottom:16px;z-index:7;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.tray[hidden]{display:none}
+.tray .tc{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 10px;max-width:220px}
+.tray .tc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tray .tc button{border:0;background:none;cursor:pointer;color:var(--mute);font-size:15px;padding:0 4px}
+.tray .go{background:#2563eb;color:#fff;border:0;border-radius:10px;padding:6px 14px;font-weight:700;cursor:pointer}
+.tray .go:disabled{opacity:.45;cursor:default}
+.tray .lnk{border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer}
+.mlb{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-left-width:3px;border-radius:8px;padding:2px 8px 2px 6px;font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.14);cursor:pointer;color:var(--ink);box-sizing:border-box;height:100%}
+.mlb.im{padding-left:2px}
+.mlb img{width:30px;height:30px;object-fit:cover;border-radius:5px;flex:none;background:var(--chip)}
+.mlb span{overflow:hidden;text-overflow:ellipsis}
+.mlb.sel{outline:2px solid #2563eb}
+.rate.sm{gap:4px}.rate.sm button{width:30px;height:26px;font-size:13px;border-radius:7px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font-size:14px}
+.rvf{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--bg)}
+.rvf .row{display:flex;gap:8px;margin-bottom:6px}
+.rvi{border-left:3px solid #9b5de5;padding:4px 0 4px 10px;margin:10px 0;font-size:14px}
+.rvi .h{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rvi .h b{color:var(--ink);font-size:14px}
+.rvi .acts{margin-left:auto;display:flex;gap:4px}
+.rvi .acts button{border:1px solid var(--line);background:var(--chip);border-radius:6px;padding:0 7px;font-size:12px;cursor:pointer}
+.rvi .acts button.dz{background:var(--bad);border-color:var(--bad);color:#fff}
+.subc{display:inline-block;font-size:12px;background:var(--chip);border-radius:6px;padding:0 6px;margin:3px 4px 2px 0}
+.subg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;font-size:13px;margin:4px 0 6px}
+.subg span b{font-variant-numeric:tabular-nums}
+.go2{background:#9b5de5;color:#fff;border:0;border-radius:10px;padding:6px 14px;font-weight:700;cursor:pointer}
+details.ck{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+details.ck summary{font-size:14.5px}
+.ckr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.ckr:last-child{border-bottom:0}
+.ckr b{font-size:14px}
+.ckr .h{font-size:12.5px;color:var(--mute);grid-column:1}
+.ckr .bt{grid-row:1/3;grid-column:2;display:flex;gap:4px;align-items:start}
+.ckr .bt button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:700}
+.ckr .bt button.y{background:var(--ok);border-color:var(--ok);color:#fff}
+.ckr .bt button.n{background:var(--bad);border-color:var(--bad);color:#fff}
+.ckr input{grid-column:1/-1;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:3px 8px;font-size:13px;margin-top:3px}
+.cmp tr.grp th{color:var(--ink);font-weight:700;padding-top:16px}
+#addSel{margin-top:10px}
+</style>
+
+<div class="app">
+<header>
+  <div><h1>แผนที่หอพัก</h1><div class="sub">242 หอ • ที่ทำงาน ลุมพินีทาวเวอร์ • ผูกกับแผนเงิน 6 เดือน (เงินเดือนตัวอย่าง 30,000 • ธ.ค.–พ.ค.)</div></div>
+  <div class="stats" id="stats"></div>
+  <div class="hbtns"><button class="hb" id="bTop">🏆 Top 5 และตั้งค่าเงิน</button><button class="hb" id="bPipe">ติดต่อหอ<b id="nPipe">0</b></button><button class="hb" id="bCmp">เทียบหอ<b id="nCmp">0</b></button></div>
+</header>
+<aside>
+  <div class="filters">
+    <div class="row2"><div class="qw"><input type="search" id="q" placeholder="🔍 ค้นชื่อหอ ไทย/อังกฤษ (กด / )" autocomplete="off" aria-label="ค้นชื่อหอ"><div class="qres" id="qres" hidden></div></div><select id="sort"><option value="score">คะแนนรวม สูงสุด</option><option value="save">เหลือออม มากสุด</option><option value="rent">ค่าเช่า ถูกสุด</option><option value="km">ใกล้ที่ทำงาน</option><option value="rating">ความสวยที่ฉันให้ สูงสุด</option></select></div>
+    <div><div class="flabel"><span>โซน</span><span id="zall" style="cursor:pointer;text-decoration:underline">เลือกทั้งหมด</span></div><div class="chips" id="zones"></div></div>
+    <div class="range">
+      <div><div class="flabel"><span>ค่าเช่าต่ำสุด</span><b id="minv"></b></div><input type="range" id="minp" min="2000" max="8500" step="100" value="2000"></div>
+      <div><div class="flabel"><span>ค่าเช่าสูงสุด</span><b id="maxv"></b></div><input type="range" id="maxp" min="2000" max="8500" step="100" value="6000"></div>
+    </div>
+    <div><div class="flabel"><span>ความสวยที่ฉันให้ (my comment)</span></div><div class="chips" id="rates"></div></div>
+    <div class="chips" id="flags"></div>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="list" id="list"></div>
+</aside>
+<main>
+  <svg id="map"></svg>
+  <div class="tip" id="tip" hidden></div>
+  <div class="legend" id="legend"><button class="lgt" id="lgt" aria-expanded="true"><span>คำอธิบายแผนที่</span><span id="lgi">ซ่อน ▴</span></button>
+    <div><span class="ln" style="background:var(--mrt)"></span>MRT สายสีน้ำเงิน</div>
+    <div><span class="ln" style="background:var(--btss)"></span>BTS สุขุมวิท</div>
+    <div><span class="ln" style="background:var(--btsl)"></span>BTS สีลม</div>
+    <div><svg width="26" height="18"><circle cx="13" cy="9" r="7" fill="#888" stroke="#fff" stroke-width="2"/></svg>หมุดทึบ = ถึงเป้าออม</div>
+    <div><svg width="26" height="18"><circle cx="13" cy="9" r="6" fill="var(--land)" stroke="#888" stroke-width="3.5"/></svg>หมุดวง = ไม่ถึงเป้าออม</div>
+    <div><svg width="26" height="18"><circle cx="13" cy="9" r="8" fill="#888" stroke="#fff" stroke-width="2"/><text x="13" y="10" fill="#fff" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="central">4</text></svg>ตัวเลข = ความสวยที่ฉันให้</div>
+    <div><svg width="26" height="18"><circle cx="13" cy="9" r="5" fill="#888"/><circle cx="13" cy="9" r="8" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="3 2"/></svg>วงประ = อยู่ในรายการเทียบ • Shift+คลิกหมุดเพื่อเทียบ</div>
+    <div><svg width="26" height="18"><path d="M0 4.5C-7-1-4.5-7.5 0-3.8C4.5-7.5 7-1 0 4.5Z" transform="translate(13,10) scale(1.4)" fill="#e63946" stroke="#fff" stroke-width="1.2"/></svg>หัวใจ = หอที่กดใจ</div>
+    <div><svg width="26" height="18"><circle cx="13" cy="9" r="7" fill="#888" opacity=".4"/></svg>หอเต็มซ่อนไว้ • กด “แสดงหอที่เต็ม” จะขึ้นเป็นหมุดจาง</div>
+    <div><svg width="26" height="18"><rect x="3" y="2" width="20" height="14" rx="4" fill="#2563eb"/><path d="M7 9Q13 3.5 19 9Q13 14.5 7 9Z" fill="#fff"/><circle cx="13" cy="9" r="2.2" fill="#16181d"/></svg>ดวงตา = หอที่กำลังดูอยู่</div>
+  </div>
+  <div class="zoomb"><button id="zi" aria-label="ซูมเข้า">+</button><button id="zo" aria-label="ซูมออก">−</button><button id="zf" aria-label="ดูทั้งหมด" style="font-size:14px">⤢</button></div>
+  <div class="tray" id="tray" hidden></div>
+  <div class="drawer" id="drawer" hidden></div>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),CDN='https://bcdn.renthub.in.th/listing_picture/';
+const BUDGET=6924, DAYS=9, TOWER=[13.72535,100.54655];
+const ZONES={lumpini:['ลุมพินี','#e63946'],sathorn:['สาทร','#f3722c'],khlongtoei:['คลองเตย–พระราม 4','#c9a227'],ploenchit:['เพลินจิต–มักกะสัน','#9b5de5'],charoenkrung:['เจริญกรุง–สามย่าน','#8d6e63'],thonburi:['ฝั่งธน (อิสรภาพ)','#f15bb5'],rama9:['พระราม 9–ศูนย์วัฒนธรรม','#4d7ea8'],huaikhwang:['ห้วยขวาง–สุทธิสาร','#6aa84f'],yannawa:['ยานนาวา–พระราม 3','#2a9d8f'],sukhumvit:['สุขุมวิท (ทองหล่อ–อ่อนนุช)','#e76f51'],charoennakhon:['เจริญนคร–คลองสาน','#06a77d']};
+const MRT=[["บางอ้อ",13.79898,100.50979],["บางพลัด",13.79241,100.50489],["สิรินธร",13.78387,100.49333],["บางยี่ขัน",13.77738,100.48526],["บางขุนนนท์",13.76333,100.4733],["จรัญฯ 13",13.74017,100.47071],["ท่าพระ",13.72965,100.47404],["อิสรภาพ",13.73836,100.4857],["สนามไชย",13.74433,100.49462],["สามยอด",13.747,100.5023],["วัดมังกร",13.74221,100.50991],["หัวลำโพง",13.73757,100.51713],["สามย่าน",13.73206,100.53012],["สีลม",13.7292,100.53707],["ลุมพินี",13.72561,100.54572],["คลองเตย",13.72213,100.55437],["ศูนย์สิริกิติ์",13.72267,100.55991],["สุขุมวิท",13.73747,100.5615],["เพชรบุรี",13.74919,100.56342],["พระราม 9",13.75786,100.5653],["ศูนย์วัฒนธรรม",13.76616,100.57012],["ห้วยขวาง",13.77869,100.57357],["สุทธิสาร",13.78949,100.57408],["รัชดาภิเษก",13.799,100.57456]];
+const SILOM=[["สนามกีฬาฯ",13.74651,100.52909],["สยาม",13.74562,100.53422],["ราชดำริ",13.73947,100.53945],["ศาลาแดง",13.72857,100.53434],["ช่องนนทรี",13.7238,100.52933],["เซนต์หลุยส์",13.72082,100.52669],["สุรศักดิ์",13.71927,100.52146],["สะพานตากสิน",13.71878,100.51421],["กรุงธนบุรี",13.72093,100.50272],["วงเวียนใหญ่",13.72108,100.49516],["โพธิ์นิมิตร",13.71924,100.48597],["ตลาดพลู",13.71422,100.47669]];
+const SUKH=[["สะพานควาย",13.79382,100.54971],["อารีย์",13.77971,100.54462],["สนามเป้า",13.77262,100.54207],["อนุสาวรีย์ชัยฯ",13.76276,100.53705],["พญาไท",13.75696,100.53382],["ราชเทวี",13.75186,100.53155],["สยาม",13.74562,100.53422],["ชิดลม",13.7441,100.54307],["เพลินจิต",13.74307,100.54898],["นานา",13.74054,100.55543],["อโศก",13.73704,100.56036],["พร้อมพงษ์",13.73043,100.56971],["ทองหล่อ",13.72423,100.57851],["เอกมัย",13.71954,100.58511],["พระโขนง",13.71517,100.59124]];
+const GOLD=[["กรุงธนบุรี",13.72111,100.50371],["เจริญนคร",13.72646,100.50907],["คลองสาน",13.73031,100.50772]];
+const ARL=[["พญาไท",13.75671,100.53491],["ราชปรารภ",13.75511,100.54212],["มักกะสัน",13.75091,100.56114],["",13.7465,100.5900]];
+const MF=[0,17,21,23,26,28,31,33,36,38,40,42,43,45,45,45,45,45];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('en-US');
+const km=(a,b)=>Math.hypot((a[0]-b[0])*111.32,(a[1]-b[1])*111.32*Math.cos(13.73*Math.PI/180));
+// BTS hop counts
+const bG={};const addL=L=>L.forEach((s,i)=>{bG[s[0]]=bG[s[0]]||new Set();if(i)bG[s[0]].add(L[i-1][0]);if(i<L.length-1)bG[s[0]].add(L[i+1][0])});addL(SILOM);addL(SUKH);
+function hops(from,to){const q=[[from,0]],seen=new Set([from]);while(q.length){const [n,d]=q.shift();if(n==to)return d;for(const m of bG[n]||[])if(!seen.has(m)){seen.add(m);q.push([m,d+1])}}return 99}
+const bf=k=>k<=0?0:Math.min(47,17+3*(k-1));
+const LUMI=MRT.findIndex(s=>s[0]=='ลุมพินี');
+const STATIONS=[...MRT.map((s,i)=>({n:s[0],ll:[s[1],s[2]],sys:'MRT',ride:Math.abs(i-LUMI)*2.3,fare:MF[Math.abs(i-LUMI)]||0,route:i==LUMI?'ลงสถานีลุมพินี':`MRT ${s[0]} → ลุมพินี (${Math.abs(i-LUMI)} สถานี) ไม่ต้องต่อสาย`})),
+ ...[...SILOM,...SUKH].filter((s,i,a)=>a.findIndex(t=>t[0]==s[0])==i).map(s=>{const kS=hops(s[0],'ศาลาแดง'),kA=hops(s[0],'อโศก');const a=bf(kS)+17,b=bf(kA)+23;const viaS=a<=b;return {n:s[0],ll:[s[1],s[2]],sys:'BTS',ride:viaS?kS*2.3+7+2.3:kA*2.3+7+3*2.3,fare:Math.min(45,Math.min(a,b)),route:viaS?`BTS ${s[0]} → ศาลาแดง (${kS} สถานี) ต่อ MRT สีลม → ลุมพินี`:`BTS ${s[0]} → อโศก (${kA} สถานี) ต่อ MRT สุขุมวิท → ลุมพินี`}})];
+function commute(d){
+  const dist=d.km;
+  if(dist<=1.3){const m=Math.round(dist*1.3*12);return {trip:0,month:0,min:m,how:`เดินไปทำงาน ~${m} นาที`,station:'ไม่ต้องใช้รถไฟฟ้า',src:'calc'}}
+  let best=null;
+  for(const s of STATIONS){const w=km([d.lat,d.lng],s.ll)*1300;if(w>2300)continue;const win=w>1000?20:0;const c=s.fare+win;if(!best||c<best.c-0.1||(Math.abs(c-best.c)<.1&&w<best.w))best={s,w,win,c}}
+  if(!best)return {trip:null,month:null,how:'ไม่มีสถานีใกล้',station:'–',src:'calc'};
+  return {trip:best.c,month:best.c*2*DAYS,min:Math.round((best.win?6:best.w/80)+4+best.s.ride+4),how:best.s.route+(best.win?' • บวกวินมอไซไปสถานี ~20 บาท':''),station:`${best.s.sys} ${best.s.n} • เดิน ~${Math.round(best.w/10)*10} ม.`,src:'calc'};
+}
+const nums=s=>(String(s||'').match(/\d[\d,]*/g)||[]).map(x=>+x.replace(/,/g,''));
+// ---------- 6-month plan (from Claude Sheet แผนการเงินกรุงเทพ, rev 31) ----------
+// ตัวอย่างโปรไฟล์การเงิน (ตัวเลขสมมติ ไม่ใช่ข้อมูลจริง) — ในเวอร์ชันสาธารณะผู้ใช้จะกรอกเอง
+const PLAN={laundry:433,sal:30000,other:17000,util:1110,trans:1224,days:8.8,goal:6000,family:15000,
+  inc:[45000,30000,30000,30000,30000,30000],row7:[20000,20000,20000,20000,20000,20000],od:[8.8,8.8,8.8,8.8,8.8,8.8],
+  months:['ธ.ค.','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.']};
+const STATUS=[['sent','ทักไปแล้ว','#4d7ea8'],['replied','หอตอบกลับแล้ว','#c08a00'],['full','เต็ม','#7b4fa8'],['reserved','จองแล้ว','#1e8a4c']];
+const REJ=['หอไม่สวย / แย่มาก','หอสวย แต่แพง ไม่สมราคา','ไกล / เดินทางลำบาก','รีวิวแย่ / ไม่ปลอดภัย','ห้องเล็ก / ของไม่ครบ','หอไม่ตอบ / ติดต่อยาก','อื่นๆ'];
+const isRej=id=>!!S.rej[id];
+const MIG={want:undefined,booked:'sent',visited:'replied'};
+const CHS=['LINE','โทร','Facebook','Renthub','อื่นๆ'];
+const WAITD=2;
+const daysSince=dt=>{if(!dt)return null;const t=new Date(dt+'T00:00:00');return isNaN(t)?null:Math.floor((Date.now()-t)/864e5)};
+const SMAP=Object.fromEntries(STATUS.map(x=>[x[0],x]));
+const WK=[['price','ราคา (เงินเหลือออม)','#1e8a4c'],['time','เวลาเดินทาง','#1f4fa8'],['looks','ความสวย','#c9a227'],['mine','รีวิวของฉัน','#9b5de5'],['online','รีวิวออนไลน์','#e07a5f']];
+const CHECK=[['photo','รูป/วิดีโอห้องจริง','ขอห้องที่ว่างจริง ไม่ใช่รูปโฆษณา','ขอรูปหรือวิดีโอห้องที่ว่างอยู่ตอนนี้ได้ไหม'],['util','ค่าไฟ/น้ำต่อหน่วย','เทียบการไฟฟ้า ~4 บ./หน่วย • ถามค่าขั้นต่ำ','ค่าไฟและค่าน้ำคิดหน่วยละเท่าไร มีขั้นต่ำไหม'],['deposit','เงื่อนไขคืนมัดจำ','หักอะไรบ้าง คืนกี่วัน • วันเข้าถ่ายรูปตำหนิทุกจุด','มัดจำกี่เดือน ตอนย้ายออกคืนเงินมีเงื่อนไขอะไรบ้าง'],['orient','ทิศห้อง / ชั้น','ทิศตะวันตกร้อน • ชั้นล่างยุงเยอะ ชื้น','ห้องที่ว่างอยู่ชั้นไหน หันไปทิศไหน'],['noise','เสียงรบกวน','ติดถนนใหญ่ ทางด่วน ร้านเหล้า ก่อสร้าง • ดู Street View ประกอบ','ห้องติดถนนใหญ่หรือมีเสียงดังรอบๆ ไหม'],['secure','ความปลอดภัย','คีย์การ์ด กล้อง รปภ. • ดู Street View ทางเดินจากสถานี','มีคีย์การ์ด กล้องวงจรปิด หรือ รปภ. ไหม'],['flood','น้ำท่วม','ซอยท่วมไหมตอนฝนหนัก','ช่วงฝนตกหนัก ซอยหน้าหอน้ำท่วมไหม'],['net','อินเทอร์เน็ต','เน็ตหอความเร็วเท่าไร หรือติดเองได้ (ทำงาน hybrid)','มีอินเทอร์เน็ตให้ไหม ความเร็วเท่าไร ขอติดเองได้ไหม'],['rules','กฎหอ','ทำอาหาร แขกค้าง เวลาปิดประตู','ทำอาหารในห้องได้ไหม มีเวลาปิดประตูหรือกฎเรื่องแขกไหม'],['laundry','ซักผ้า/ที่ตากผ้า','มีเครื่องซักผ้า ราคา ที่ตากผ้า','มีเครื่องซักผ้าและที่ตากผ้าไหม'],['life','ของกินของใช้ใกล้หอ','ร้านอาหารถูก 7-11 ตลาด • เช็กเองใน Google Maps',''],['moto','ที่จอดมอไซค์','มีที่ประจำไหม ค่าจอด มีหลังคา','มีที่จอดมอเตอร์ไซค์ไหม เสียค่าจอดไหม'],['water','แรงดันน้ำ/น้ำอุ่น','มีเครื่องทำน้ำอุ่นไหม น้ำแรงไหม','มีเครื่องทำน้ำอุ่นไหม น้ำไหลแรงไหม'],['signal','สัญญาณมือถือในห้อง','ดูรีวิว หรือถามคนที่อยู่','']];
+let ckOpen=false;
+const SUBS=[['clean','ความสะอาด'],['quiet','ความเงียบ'],['secure','ความปลอดภัย'],['owner','เจ้าของ/พนักงาน'],['value','ความคุ้มค่า'],['loc','ทำเล/การเดินทาง']];
+const SRCS=['ไปดูเอง','อยู่จริงแล้ว','เพื่อนเล่า','Google Maps','Facebook','Pantip','Renthub','X (Twitter)','TikTok','อื่นๆ'];
+let rvF=null,rvDel=null;
+const rvL=id=>Array.isArray(S.rv[id])?S.rv[id]:[];
+const subAvg=e=>{const v=SUBS.map(([k])=>e.sub?.[k]).filter(x=>x>=1&&x<=5);return v.length?d3.mean(v):null};
+const eScore=e=>e.s||subAvg(e);
+const rvAvg=id=>{const v=rvL(id).map(eScore).filter(x=>x!=null);return v.length?d3.mean(v):null};
+const rvSubAvg=(id,k)=>{const v=rvL(id).map(e=>e.sub?.[k]).filter(x=>x>=1);return v.length?d3.mean(v):null};
+const f1=x=>x==null?'–':String(Math.round(x*10)/10);
+const today=()=>new Date().toLocaleDateString('sv');
+const S={legendMin:false,goal:PLAN.goal,start:0,moving:0,payday:30,lpW:50,lpD:50,lpB:2,lpT:1,lp:{},mode:'bike',bkKmL:45,bkFuel:35,bkPark:0,w:{price:30,time:20,looks:15,mine:25,online:10},status:{},rej:{},cost:{},cmp:[],fav:[],ck:{},rv:{}};
+const MAXC=4;
+const isFav=id=>S.fav.includes(id);
+const HEART='M0 4.5C-7-1-4.5-7.5 0-3.8C4.5-7.5 7-1 0 4.5Z';
+const DD=d=>d._dd||(d._dd=Object.fromEntries(d.details));
+const sgn=n=>n==null?'–':(n<0?'−':'+')+fmt(Math.abs(n));
+const cl=v=>Math.max(0,Math.min(1,v));
+function utilOf(d){const dd=DD(d);const s=dd['ค่าไฟ / ค่าน้ำ']||dd['ค่าไฟ / ค่าน้ำ (ต่อหน่วย)']||'';
+  let e=null,w=null,wt='';
+  if(/ตามอัตรา/.test(s)){e=5;w=100;wt='ตามอัตรารัฐ ~100'}
+  else{const n=(s.match(/\d+(\.\d+)?/g)||[]).map(Number);
+    if(n.length>=2&&!/^\s*(ไฟ)?โทรถาม/.test(s)){let [a,b]=n;if(a>12&&b<=12)[a,b]=[b,a];
+      if(a<=15){e=a;w=b>=40?b:b*5;wt=b>=40?`เหมา ${b}`:`${b} บ.×5 หน่วย`;const o=s.match(/อื่นๆ\s*(\d+)/);if(o){w+=+o[1];wt+=` + อื่นๆ ${o[1]}`}}}}
+  const est=e==null;const elec=(e??8)*120,water=w??150;
+  return {elec,water,sum:elec+water,est,txt:est?'ยังไม่รู้อัตรา ใช้ค่าตามแผน (ไฟ 8 บ.×120 หน่วย + น้ำ 150)':`ไฟ ${e} บ.×120 หน่วย + น้ำ ${wt}`,raw:s}}
+function moveIn(d){const s=DD(d)['มัดจำ + ล่วงหน้า']||'';const r=d.rent||6000;let m;
+  if((m=s.match(/(?<![\d,])(\d{1,2})\s*\+\s*(\d{1,2})\s*เดือน/)))return {dep:m[1]*r,adv:m[2]*r,advM:+m[2],est:false,txt:s};
+  if((m=s.match(/^\s*(\d[\d,]{3,})\s*(?:บาท)?\s*\+\s*(\d{1,2})\s*เดือน/)))return {dep:+m[1].replace(/,/g,''),adv:m[2]*r,advM:+m[2],est:false,txt:s};
+  if(/เดือน/.test(s)&&/มัดจำ|ประกัน|ล่วงหน้า/.test(s)){const g=(re)=>{const x=s.match(re);return x?+x[1].replace(/,/g,''):null};
+    const dM=g(/(?:มัดจำ|ประกัน)\s*(\d{1,2})(?![\d,])/),dV=g(/(?:มัดจำ|ประกัน)\s*(\d[\d,]{3,})/),aM=g(/ล่วงหน้า\s*(\d{1,2})(?![\d,])/),aV=/ไม่มีล่วงหน้า/.test(s)?0:g(/ล่วงหน้า\s*(\d[\d,]{3,})/);
+    if(dM!=null||dV!=null||aM!=null||aV!=null){const dep=dM!=null?dM*r:dV??r,adv=aM!=null?aM*r:aV??r;return {dep,adv,advM:aM!=null?aM:Math.round(adv/r),est:(dM??dV)==null||(aM??aV)==null,txt:s}}}
+  if((m=s.match(/เข้าอยู่รวม\s*~?\s*([\d,]+)/))){const t=+m[1].replace(/,/g,'');return {dep:t-r,adv:r,advM:1,est:true,txt:s}}
+  const n=nums(s).filter(x=>x>=1000);if(n.length)return {dep:n.reduce((a,b)=>a+b,0),adv:r,advM:1,est:true,txt:s};
+  return {dep:r,adv:r,advM:1,est:true,txt:s||'ไม่ระบุในชีต'}}
+function looksOf(d){const dd=DD(d),xs=[];
+  const st=(dd['ความสวย (ดูจากรูป)']||'').match(/^★+/);if(st)xs.push(st[0].length/3);
+  const ys=((d.looks||'')+' '+(dd['รูปล่าสุดปี']||'')).match(/20\d\d/g);if(ys){let v=cl((Math.max(...ys.map(Number))-2016)/10);if(/✅/.test(d.looks||''))v=Math.max(v,.9);if(/ใหม่/.test(d.looks||''))v=Math.min(1,v+.15);xs.push(v)}
+  const pk=(d.pick||'').match(/^★+/);if(pk)xs.push(pk[0].length/3);
+  return xs.length?d3.mean(xs):null}
+function googleOf(d){const t=[...(d.reviews||[]).map(r=>r.score||''),DD(d)['รีวิว']||''].join(' ');const g=[...t.matchAll(/(\d\.\d)\s*\((\d+)\)/g)].map(m=>+m[1]);return g.length?d3.mean(g):null}
+function onlineOf(d){if(d.google!=null)return cl((d.google-1)/4);const s=(d.reviews||[]).map(r=>+r.stars).filter(x=>x>0);return s.length?cl((d3.mean(s)-1)/4):null}
+function ckCount(id){const o=S.ck[id]||{};let y=0,n=0;for(const [k] of CHECK){if(o[k]?.v===1)y++;if(o[k]?.v===-1)n++}return {y,n}}
+function myRev(d){const r=rvAvg(d.id);const c=ckCount(d.id);const ckv=c.y+c.n?c.y/(c.y+c.n):null;
+  if(r!=null){const v=(r-1)/4;return ckv==null?v:.75*v+.25*ckv}return ckv}
+const WEEKS=4.33;
+const lpPer=d=>S.lp[d.id]||(S.lpW+S.lpD);
+const lauOf=d=>Math.round(S.lpB*S.lpT*WEEKS*lpPer(d));
+const OTHER=()=>PLAN.other-PLAN.laundry;
+window.setLp=(id,v)=>{v=+v;if(isFinite(v)&&v>0&&v!=S.lpW+S.lpD)S.lp[id]=v;else delete S.lp[id];saveState();calcAll();select(id,true)};
+function sim(x){if(x.rent==null)return null;const out=[];let cash=S.start;
+  for(let m=0;m<6;m++){const ex=PLAN.row7[m]-PLAN.trans/PLAN.days*PLAN.od[m]-PLAN.util+x.u.sum+x.perDay*PLAN.od[m]+(x.lau??PLAN.laundry)-PLAN.laundry;
+    const rent=m<x.mv.advM?0:x.rent;const once=m==0?x.mv.dep+x.mv.adv+S.moving:0;cash+=PLAN.inc[m]-ex-rent-once;out.push(Math.round(cash))}return out}
+const BASE={rent:6000,u:{sum:PLAN.util},perDay:PLAN.trans/PLAN.days,mv:{dep:6000,adv:6000,advM:1}};
+const ceil=()=>Math.round(PLAN.sal-OTHER()-S.goal);
+function parkOf(d){const dd=DD(d);const t=[dd['ที่จอด'],dd['ที่จอดมอไซค์'],dd['ที่จอดมอไซค์ / รถ']].filter(Boolean).join(' • ');return t||'ยังไม่รู้เรื่องที่จอดมอไซค์ ถามหอ'}
+function applyMode(d){if(!d.cT){d.cT=d.c;d.pT=d.perDay}
+  if(S.mode!='bike'||!(d.cT.month>0)){d.c=d.cT;d.perDay=d.pT;return}
+  const road=Math.round(d.km*1.3*10)/10,trip=road/S.bkKmL*S.bkFuel,day=2*trip+S.bkPark;
+  d.perDay=day;d.c={trip:Math.round(trip),month:Math.round(day*DAYS),min:Math.round(road/22*60+5),how:`ขี่มอไซ ~${road} กม./เที่ยว • น้ำมัน ~${Math.round(day)} บ./วัน (${S.bkKmL} กม./ลิตร × ${S.bkFuel} บ./ลิตร${S.bkPark?' + ค่าจอด '+S.bkPark:''})`,station:'ที่จอดมอไซค์: '+parkOf(d),src:'bike',note:`ถ้านั่งรถไฟฟ้า: ${d.cT.how} • ~${fmt(Math.round(d.pT*PLAN.days))} บ./เดือน`}}
+function commuteHtml(d){
+  const T=d.cT||d.c,bike=S.mode=='bike'&&d.c.src=='bike',walk=T.trip===0||T.trip==='0'||(T.month===0&&!bike);
+  const road=Math.round(d.km*1.3*10)/10,bkTrip=road/S.bkKmL*S.bkFuel,bkDay=2*bkTrip+S.bkPark,bkMin=Math.round(road/22*60+5);
+  const trDay=d.pT??d.perDay,trM=Math.round(trDay*PLAN.days),bkM=Math.round(bkDay*PLAN.days),[stn0,stw0]=String(T.station||'–').split(' • '),mw=!stw0&&stn0.match(/\s*~?\s*[\d.]+\s*(กม|ม)\.?/),stn=mw?stn0.replace(mw[0],''):stn0,stw=stw0||(mw?'เดิน '+mw[0].trim():'');
+  const node=(ic,t,s)=>`<div class="fn"><div class="fi">${ic}</div><b>${esc(t)}</b>${s?`<span>${esc(s)}</span>`:''}</div>`;
+  const arr=(ic,t)=>`<div class="fa"><span>${ic} ${esc(t)}</span><i></i></div>`;
+  const home=node('🏠','หอ',short(d.name)),work=node('🏢','ลุมพินีทาวเวอร์','ที่ทำงาน');
+  let flow;
+  if(walk)flow=home+arr('🚶',`เดิน ~${T.min??'?'} นาที`)+work;
+  else if(bike)flow=home+arr('🛵',`${road} กม. • ~${bkMin} นาที`)+work;
+  else flow=home+arr(/วิน/.test(T.how||'')?'🛵':'🚶',stw?stw.replace(/^เดิน\s*/,'เดิน '):'ไปสถานี')+node('🚇',stn,'')+arr('🚆',`${T.min?'~'+T.min+' นาที':''}`)+work;
+  const card=(k,ic,t,min,trip,day,mon,sub)=>`<button class="mc${S.mode==k?' on':''}" data-mode="${k}"><div class="mh"><span>${ic}</span><b>${t}</b>${S.mode==k?'<em>ใช้คำนวณอยู่</em>':''}</div><div class="mr"><span>⏱ เวลา</span><b>${min!=null?'~'+min+' นาที':'–'}</b></div><div class="mr"><span>ต่อเที่ยว</span><b>${trip}</b></div><div class="mr"><span>ไป-กลับ/วัน</span><b>${day}</b></div><div class="mbig">${fmt(mon)}<small> บ./เดือน</small></div><div class="msub">${sub}</div></button>`;
+  const cards=walk?'':`<div class="mcs">${card('bike','🛵','ขี่มอไซ',bkMin,fmt(Math.round(bkTrip))+' บ.',fmt(Math.round(bkDay))+' บ.',bkM,`น้ำมัน ${S.bkKmL} กม./ลิตร × ${S.bkFuel} บ./ลิตร${S.bkPark?' + ค่าจอด '+S.bkPark:''}`)}${card('train','🚇','รถไฟฟ้า',T.min,T.trip==null?'–':esc(T.tripText??T.trip)+' บ.',T.trip==null?'–':fmt(Math.round(trDay))+' บ.',trM,esc(T.how||''))}</div><div class="note" style="margin-top:4px">กดการ์ดเพื่อสลับวิธีคำนวณ (มีผลทุกหอ)</div>`;
+  const cm=d.cm??0,parts=[['ค่าเช่า',d.rent,'#4d7ea8'],['น้ำไฟ',d.u.sum,'#c9a227'],[walk?'เดินทาง (เดิน)':bike?'เดินทาง (มอไซ)':'เดินทาง (รถไฟฟ้า)',cm,'#e63946'],['ซักผ้า',d.lau,'#9b5de5']],tot=d.house;
+  const sum=tot==null?'':`<div class="msum"><div class="mst"><span>รวมค่าอยู่จริงต่อเดือน</span><b>${fmt(tot)} บ.</b></div><div class="sbar2">${parts.map(([n,v,c])=>v>0?`<i style="flex:${v};background:${c}" title="${n} ${fmt(v)}"></i>`:'').join('')}</div><div class="mleg">${parts.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} <b>${fmt(v)}</b></span>`).join('')}</div><div class="note">เดินทางคิด ${PLAN.days} วันเข้าออฟฟิศ/เดือน (hybrid)${bike?' • ที่จอด: '+esc(parkOf(d)):''}</div></div>`;
+  return `<div class="sec"><h3>เดินทางไปลุมพินีทาวเวอร์</h3><div class="flow">${flow}</div>${cards}${sum}${walk?'':`<div class="note" style="margin-top:6px;font-size:12px">${T.src=='sheet'?'ค่ารถไฟฟ้าจากชีตที่คำนวณไว้':'รถไฟฟ้าประมาณการ: MRT 17–45 บ. • BTS ต่อ MRT เพดาน 45 บ./เที่ยว • เดินเกิน 1 กม. บวกวิน 20 บ.'}${T.note&&T.src=='sheet'?' • '+esc(T.note):''}</div>`}</div>`}
+const COSTK=['rent','dep','adv','book'];
+const thD=x=>{if(!x)return '';const [y,m,dd]=x.split('-').map(Number);return `${dd} ${['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][m-1]} ${y}`};
+function applyCost(d){const o=S.cost[d.id]||{};d.rent=o.rent??d.rentL;d.mv=moveIn(d);if(o.dep!=null){d.mv.dep=o.dep;d.mv.est=false}if(o.adv!=null){d.mv.adv=o.adv;d.mv.advM=d.rent?Math.round(o.adv/d.rent):0;d.mv.est=false}d.book=o.book??null;d.from=o.from||d.avail||'';d.edited=COSTK.some(k=>o[k]!=null)||!!o.from}
+function setCost(id,k,v){const o=S.cost[id]||(S.cost[id]={});if(k=='from'||k=='note'){if(v)o[k]=String(v);else delete o[k]}else{const n=v===''?null:Math.round(+v);if(n==null||!isFinite(n)||n<0)delete o[k];else o[k]=n}if(!Object.keys(o).length)delete S.cost[id];saveState();calcAll();select(id,true)}
+function costBox(d){const o=S.cost[d.id]||{};const f=(k,n,ph)=>`<label><span>${n}</span><input type="number" min="0" step="100" data-ck="${k}" value="${o[k]??''}" placeholder="${ph}"></label>`;
+  return `<details class="cbox"${d.edited?' open':''}><summary>✏️ แก้ราคา / เงินเข้าอยู่ของหอนี้ ${d.edited?'<span class="stag" style="background:#2563eb">แก้แล้ว</span>':''}</summary><div class="cgrid">${f('rent','ค่าเช่า/เดือน',fmt(d.rentL))}${f('dep','ค่าประกัน/มัดจำ (รวม)',fmt(moveIn({...d,rent:d.rent}).dep))}${f('adv','ค่าเช่าล่วงหน้า',fmt(d.rent))}${f('book','ค่าจอง',"เช่น 2,000")}<label><span>เข้าอยู่ได้ตั้งแต่</span><input type="date" data-ck="from" value="${esc(o.from||'')}"></label><label class="wide"><span>โน้ต (เช่น ห้องไหน ขนาดเท่าไหร่)</span><input type="text" data-ck="note" maxlength="200" value="${esc(o.note||'')}"></label></div><div class="note">เว้นว่าง = ใช้ค่าจากประกาศ • ตัวเลขที่แก้จะใช้คำนวณทุกที่ (ค่าที่พักจริง เหลือออม เงินก้อนตอนเข้า กราฟ 6 เดือน ตัวกรองราคา) • ค่าจองปกติหักคืนจากมัดจำตอนเข้าอยู่ จึงไม่บวกเพิ่ม${d.edited?' • <button class="lnk" id="costClr">ล้างกลับเป็นค่าจากประกาศ</button>':''}</div></details>`}
+function calcAll(){
+  D.forEach(applyCost);
+  D.forEach(applyMode);
+  D.forEach(d=>{const cm=Math.round(d.perDay*PLAN.days);d.cm=cm;d.lau=lauOf(d);d.house=d.rent==null?null:d.rent+d.u.sum+cm+d.lau;d.save=d.house==null?null:Math.round(PLAN.sal-OTHER()-d.house);
+    d.rentMax=Math.round(ceil()-d.u.sum-cm-d.lau);d.sim=sim(d);d.need=d.mv.dep+d.mv.adv+S.moving});
+  BASE.sim=sim(BASE);
+  const sv=D.filter(d=>d.save!=null).map(d=>d.save),lo=d3.min(sv),hi=d3.max(sv);let W=0;for(const k in S.w)W+=S.w[k];
+  D.forEach(d=>{d.cp={price:d.save==null?null:(d.save-lo)/(hi-lo||1),time:d.c.min==null?null:cl(1-(d.c.min-8)/(55-8)),looks:d.rating?(d.rating-1)/4:d.lk,mine:myRev(d),online:onlineOf(d)};
+    let s=0;for(const k in S.w)s+=S.w[k]*(d.cp[k]??.5);d.score=W?Math.round(s/W*100):0});
+}
+const fk=x=>(x<0?'−':'')+(Math.abs(x)/1000).toFixed(1)+'k';
+function simSvg(d){const v=d.sim,p=BASE.sim;const W=396,H=170,pl=4,pr=4,pt=20,pb=22;const all=[...v,...p,0];const lo=Math.min(0,...all),hi=Math.max(...all);
+  const y=x=>pt+(hi-x)/((hi-lo)||1)*(H-pt-pb);const bw=(W-pl-pr)/6;
+  let s=`<svg class="sim" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="เงินสดปลายเดือน 6 เดือน"><line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mute)" stroke-opacity=".5"/>`;
+  v.forEach((x,i)=>{const X=pl+i*bw+bw*.2,w=bw*.6,top=Math.min(y(x),y(0)),h=Math.max(1.5,Math.abs(y(x)-y(0)));
+    s+=`<rect x="${X}" y="${top}" width="${w}" height="${h}" rx="3" fill="${x<0?'var(--bad)':'var(--ok)'}" opacity=".85"/><text x="${X+w/2}" y="${x<0?top+h+13:top-5}" text-anchor="middle" style="fill:${x<0?'var(--bad)':'var(--ink)'};font-weight:600">${fk(x)}</text><text x="${X+w/2}" y="${H-5}" text-anchor="middle">${PLAN.months[i]}</text>`});
+  s+=`<path d="${p.map((x,i)=>(i?'L':'M')+(pl+i*bw+bw/2).toFixed(1)+','+y(x).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-dasharray="4 4" stroke-width="1.5"/>`+p.map((x,i)=>`<circle cx="${pl+i*bw+bw/2}" cy="${y(x)}" r="3" fill="var(--ink)"/>`).join('');
+  return s+'</svg>'}
+// ---------- saved state (weights, money settings, viewing status, compare list) ----------
+let SMODE='ls',saveT=null;
+const FLAGS=['labels','fav','showFull','showHidden','budget','tracked','reviews'];
+function mergeState(j){if(!j||typeof j!='object')return;if(j.flt&&typeof j.flt=='object'){const f={};if(['all','4','3','none'].includes(j.flt.rate))f.rate=j.flt.rate;for(const k of FLAGS)if(typeof j.flt[k]=='boolean')f[k]=j.flt[k];S.flt=f}if(j.mode==='bike'||j.mode==='train')S.mode=j.mode;
+  for(const k of ['goal','start','moving','payday','lpW','lpD','lpB','lpT','bkKmL','bkFuel','bkPark'])if(typeof j[k]=='number'&&isFinite(j[k]))S[k]=j[k];
+  if(j.w&&typeof j.w=='object'&&j.w.rev==null)for(const [k] of WK)if(typeof j.w[k]=='number')S.w[k]=j.w[k];
+  if(j.status&&typeof j.status=='object')for(const id in j.status){const o=j.status[id];if(o&&typeof o=='object'&&o.s=='drop'&&!S.rej[id])S.rej[id]={r:'',note:typeof o.note=='string'?o.note:''};if(o&&typeof o=='object')S.status[id]={s:SMAP[o.s]?o.s:(o.s in MIG?MIG[o.s]:undefined),date:typeof o.date=='string'?o.date:'',ch:CHS.includes(o.ch)?o.ch:'',note:typeof o.note=='string'?o.note:'',name:typeof o.name=='string'?o.name:''}}
+  if(j.cost&&typeof j.cost=='object')for(const id in j.cost){const o=j.cost[id];if(!o||typeof o!='object')continue;const r={};for(const k of COSTK){const v=o[k];if(typeof v=='number'&&isFinite(v)&&v>=0&&v<1e6)r[k]=Math.round(v)}if(typeof o.from=='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o.from))r.from=o.from;if(typeof o.note=='string')r.note=o.note.slice(0,200);if(Object.keys(r).length)S.cost[id]=r}
+  if(j.rej&&typeof j.rej=='object')for(const id in j.rej){const o=j.rej[id];if(o&&typeof o=='object')S.rej[id]={r:REJ.includes(o.r)?o.r:'',note:typeof o.note=='string'?o.note.slice(0,300):''}}
+  if(Array.isArray(j.cmp))S.cmp=j.cmp.filter(x=>typeof x=='string').slice(0,MAXC);
+  if(j.lp&&typeof j.lp=='object')for(const id in j.lp){const v=+j.lp[id];if(isFinite(v)&&v>0)S.lp[id]=v}
+  if(j.ck&&typeof j.ck=='object')for(const id in j.ck){const o=j.ck[id];if(!o||typeof o!='object')continue;const r={};for(const [k] of CHECK){const x=o[k];if(x&&typeof x=='object')r[k]={v:x.v===1||x.v===-1?x.v:0,n:typeof x.n=='string'?x.n:''}}S.ck[id]=r}
+  const okS=v=>[1,2,3,4,5].includes(v)?v:null;
+  if(j.rv&&typeof j.rv=='object')for(const id in j.rv){const o=j.rv[id];
+    if(Array.isArray(o)){S.rv[id]=o.filter(e=>e&&typeof e=='object').map(e=>{const sub={};for(const [k] of SUBS)if(okS(e.sub?.[k]))sub[k]=e.sub[k];return {date:typeof e.date=='string'?e.date:'',src:SRCS.includes(e.src)?e.src:SRCS[0],sub,s:okS(e.s),t:typeof e.t=='string'?e.t:''}})}
+    else if(o&&typeof o=='object'&&(okS(o.s)||o.t))S.rv[id]=[{date:'',src:SRCS[0],sub:{},s:okS(o.s),t:typeof o.t=='string'?o.t:''}]}
+  if(typeof j.legendMin=='boolean')S.legendMin=j.legendMin;
+  if(Array.isArray(j.fav))S.fav=j.fav.filter(x=>typeof x=='string')}
+async function loadState(){
+  if(LOCAL){try{const r=await fetch('state.json',{cache:'no-store'});if(r.ok){mergeState(await r.json());SMODE='file';return}}catch(e){}}
+  try{mergeState(JSON.parse(localStorage.getItem('dormState')||'{}'))}catch(e){}SMODE='ls'}
+function saveState(cb){clearTimeout(saveT);saveT=setTimeout(async()=>{const body=JSON.stringify(S,null,1);let okk=false;
+  if(SMODE=='file'){try{const r=await fetch('save-state',{method:'POST',headers:{'Content-Type':'application/json'},body});okk=r.ok}catch(e){}}
+  if(!okk){try{localStorage.setItem('dormState',body);okk=true}catch(e){}}
+  if(cb)cb(okk?(SMODE=='file'?'บันทึกลงไฟล์ state.json แล้ว':'บันทึกไว้ในเบราว์เซอร์นี้แล้ว'):'บันทึกไม่สำเร็จ')},350)}
+let D=[],sel=null,hov=null;
+const st={showHidden:false,zones:new Set(Object.keys(ZONES)),min:2000,max:6000,rate:'all',budget:false,reviews:false,tracked:false,fav:false,labels:false,showFull:false,q:'',sort:'score'};
+fetch('dorms.json').then(r=>r.json()).then(async data=>{
+  D=data.map(d=>{const c=commute(d);const sc=d.commute;
+    if(sc){const m=nums(sc.month),t=sc.trip;c.month=m.length?Math.max(...m):c.month;c.tripText=t;c.how=sc.method||c.how;c.station=sc.station||c.station;c.note=sc.note;c.src='sheet';c.month22=sc.month22}
+    if(c.min==null){const cc=commute(d);c.min=cc.min}
+    d.c=c;d.total=d.rent==null?null:d.rent+(c.month||0);d.rating0=d.rating;d.rentL=d.rent;d.perDay=(c.month||0)/DAYS;d.u=utilOf(d);d.mv=moveIn(d);d.lk=looksOf(d);d.google=googleOf(d);return d});
+  await loadState();if(S.flt)Object.assign(st,S.flt);initDb();
+  fetch('base.json').then(r=>r.json()).then(b=>{drawBase(b);ui();render()}).catch(()=>{drawBase({river:[],parks:[],roads:{}});ui();render()});
+});
+// ---------- map ----------
+const svg=d3.select('#map'),L0=[13.745,100.53],COS=Math.cos(L0[0]*Math.PI/180);
+const U=10; // map units per km
+const P=(la,ln)=>[(ln-L0[1])*COS*111.32*U,(L0[0]-la)*111.32*U];
+const g=svg.append('g'),gz=g.append('g'),gr=g.append('g'),gw=g.append('g'),gl=g.append('g');
+const screen=svg.append('g'),gst=screen.append('g'),gzl=screen.append('g'),gpl=screen.append('g'),gp=screen.append('g'),gt=screen.append('g');
+const mctx=document.createElement('canvas').getContext('2d');
+const lblW=t=>{mctx.font='600 12.5px "IBM Plex Sans Thai",system-ui,sans-serif';return Math.ceil(mctx.measureText(t).width)};
+const short=n=>n.length>26?n.slice(0,25)+'…':n;
+const dec=s=>{let a=0,b=0;return s.split(' ').map(p=>{const [x,y]=p.split(',').map(Number);a+=x;b+=y;return P(a/1e4,b/1e4)})};
+const line=d3.line().curve(d3.curveCatmullRom.alpha(.5));
+let T=d3.zoomIdentity,roadLbl=[],fitK=2;
+function drawBase(b){
+  b.parks.forEach(p=>gw.append('path').attr('d',line(dec(p[1]))+'Z').attr('fill','var(--park)'));
+  Object.entries(b.roads).forEach(([n,ls])=>{ls.forEach(s=>{const pts=dec(s);gr.append('path').attr('d',d3.line()(pts)).attr('fill','none').attr('stroke','var(--road)').attr('stroke-width',2).attr('vector-effect','non-scaling-stroke').attr('stroke-linecap','round')});
+    const longest=ls.map(dec).sort((a,b)=>d3.sum(b.slice(1),(p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1]))-d3.sum(a.slice(1),(p,i)=>Math.hypot(p[0]-a[i][0],p[1]-a[i][1])))[0];
+    if(longest){const m=Math.floor(longest.length/2),p=longest.length>2?longest[m]:[(longest[0][0]+longest[1][0])/2,(longest[0][1]+longest[1][1])/2];roadLbl.push({n:'ถ.'+n,p})}});
+  b.river.forEach(s=>gw.append('path').attr('d',line(dec(s))).attr('fill','none').attr('stroke','var(--water)').attr('stroke-width',.36*U).attr('stroke-linecap','round').attr('stroke-linejoin','round'));
+  const rl=(L,col,w)=>gl.append('path').attr('d',d3.line()(L.map(s=>P(s[1],s[2])))).attr('fill','none').attr('stroke',col).attr('stroke-width',w).attr('vector-effect','non-scaling-stroke').attr('stroke-linejoin','round');
+  rl(GOLD,'var(--gold)',3);rl(SUKH,'var(--btss)',5);rl(SILOM,'var(--btsl)',5);rl(MRT,'var(--mrt)',5);
+  [1,2,4,6].forEach(r=>{const c=P(...TOWER);gl.append('circle').attr('cx',c[0]).attr('cy',c[1]).attr('r',r*U).attr('fill','none').attr('stroke','var(--mute)').attr('stroke-opacity',.55).attr('stroke-dasharray','4 5').attr('vector-effect','non-scaling-stroke')});
+  fit(false);
+}
+function hull(pts){if(pts.length<3)return pts;return d3.polygonHull(pts)}
+function drawZones(){
+  gz.selectAll('*').remove();
+  for(const [k,[nm,col]] of Object.entries(ZONES)){
+    const pts=D.filter(d=>d.zone==k).map(d=>P(d.lat,d.lng));if(!pts.length)continue;
+    const h=hull(pts),on=st.zones.has(k);
+    const gg=gz.append('g').attr('opacity',on?.17:.05);
+    gg.append('path').attr('d',(h.length>2?d3.line()(h)+'Z':d3.line()(h.length==1?[h[0],h[0]]:h))).attr('fill',col).attr('stroke',col).attr('stroke-width',.75*U).attr('stroke-linejoin','round').attr('stroke-linecap','round');
+  }
+}
+function place(){
+  const t=T;
+  gst.selectAll('*').remove();
+  const showLbl=t.k>=fitK*1.45;
+  const seen=new Set();
+  [...MRT.map(s=>[s,'var(--mrt)']),...SILOM.map(s=>[s,'var(--btsl)']),...SUKH.map(s=>[s,'var(--btss)'])].forEach(([s,col])=>{
+    const [x,y]=t.apply(P(s[1],s[2]));const key=s[0];const g1=gst.append('g').attr('class','st').attr('transform',`translate(${x},${y})`);
+    g1.append('circle').attr('r',4.5).attr('fill','var(--land)').attr('stroke',col).attr('stroke-width',2.5);
+    if((showLbl||['ลุมพินี','สีลม','ศาลาแดง','อโศก','สยาม','สามย่าน','อิสรภาพ','พระราม 9','ห้วยขวาง','สะพานตากสิน','สุทธิสาร','ศูนย์วัฒนธรรม'].includes(key))&&!seen.has(key)){seen.add(key);g1.append('text').attr('x',7).attr('y',-6).text(key)}
+  });
+  if(t.k>=fitK*1.8)roadLbl.forEach(r=>{const [x,y]=t.apply(r.p);gst.append('text').attr('class','rd').attr('x',x).attr('y',y).attr('text-anchor','middle').text(r.n)});
+  gzl.selectAll('*').remove();
+  for(const [k,[nm,col]] of Object.entries(ZONES)){const ds=D.filter(d=>d.zone==k);if(!ds.length)continue;const c=t.apply(P(d3.max(ds,d=>d.lat)+0.0045,d3.mean(ds,d=>d.lng)));gzl.append('text').attr('class','zl').attr('x',c[0]).attr('y',c[1]).attr('text-anchor','middle').attr('fill',col).attr('opacity',st.zones.has(k)?1:.35).text(nm)}
+  // tower
+  gt.selectAll('*').remove();const [tx,ty]=t.apply(P(...TOWER));
+  const tg=gt.append('g').attr('transform',`translate(${tx},${ty})`);
+  tg.append('rect').attr('x',-11).attr('y',-11).attr('width',22).attr('height',22).attr('rx',5).attr('fill','var(--ink)').attr('stroke','var(--land)').attr('stroke-width',3);
+  tg.append('path').attr('d','M-4 6V-6h8v12M-1 -3h2M-1 1h2').attr('stroke','var(--land)').attr('stroke-width',1.8).attr('fill','none');
+  tg.append('text').attr('class','lbl').attr('x',15).attr('y',5).attr('font-weight',700).text('ลุมพินีทาวเวอร์ (ที่ทำงาน)');
+  [1,2,4,6].forEach(r=>{const p=t.apply([P(...TOWER)[0],P(...TOWER)[1]-r*U]);gt.append('text').attr('class','lbl').attr('x',p[0]+3).attr('y',p[1]-3).attr('font-size',12.5).attr('fill','var(--mute)').text(r+' กม.')});
+  pins();
+}
+function pins(){
+  const vis=filtered();const vs=new Set(vis.map(d=>d.id));
+  const sel_=gp.selectAll('g.pin').data(D.filter(d=>vs.has(d.id)).sort((a,b)=>(a.id==sel)-(b.id==sel)||(a.id==hov)-(b.id==hov)),d=>d.id);
+  sel_.exit().remove();
+  const en=sel_.enter().append('g').attr('class','pin').on('mouseenter',(e,d)=>{hov=d.id;showTip(e,d);pins();hiCard()}).on('mousemove',(e,d)=>showTip(e,d)).on('mouseleave',()=>{hov=null;tip.hidden=true;pins();hiCard()}).on('click',(e,d)=>{e.stopPropagation();tip.hidden=true;if(e.shiftKey){toggleCmp(d.id);return}select(d.id)});
+  en.append('circle');en.append('text');en.insert('circle',':first-child').attr('class','cr').attr('fill','none').attr('stroke','#2563eb').attr('stroke-width',2.5).attr('stroke-dasharray','4 3').style('pointer-events','none');en.append('path').attr('class','rx').attr('fill','none').attr('stroke-linecap','round').style('pointer-events','none');en.append('path').attr('class','fv').attr('d',HEART).attr('fill','#e63946').attr('stroke','#fff').attr('stroke-width',1.6).style('pointer-events','none');
+  const all=en.merge(sel_);all.order();
+  all.attr('transform',d=>{const [x,y]=T.apply(P(d.lat,d.lng));return `translate(${x},${y})`}).attr('opacity',d=>S.status[d.id]?.s=='full'&&d.id!=sel&&d.id!=hov?.4:null);
+  all.select('circle.cr').attr('r',d=>(d.id==sel?13:d.id==hov?12:(d.rating?10:8))+5).attr('display',d=>S.cmp.includes(d.id)?null:'none');
+  all.select('circle:not(.cr)').attr('r',d=>d.id==sel?13:d.id==hov?12:(d.rating?10:8)).attr('fill',d=>ok(d)?ZONES[d.zone][1]:'var(--land)').attr('stroke',d=>ok(d)?(d.id==sel?'var(--ink)':'#fff'):ZONES[d.zone][1]).attr('stroke-width',d=>ok(d)?(d.id==sel?3:2):3.5);
+  all.select('text').text(d=>d.rating?d.rating:'').attr('fill',d=>ok(d)?'#fff':ZONES[d.zone][1]);
+  all.select('path.rx').attr('display',d=>isRej(d.id)?null:'none').attr('d',d=>{const r=(d.id==sel?13:d.id==hov?12:(d.rating?10:8))*.72;return `M${-r} ${-r}L${r} ${r}M${r} ${-r}L${-r} ${r}`}).attr('stroke','#16181d').attr('stroke-width',3.2);
+  all.select('path.fv').attr('display',d=>isFav(d.id)?null:'none').attr('transform',d=>{const r=d.id==sel?13:d.id==hov?12:(d.rating?10:8);return `translate(${r*.75},${-r*.75}) scale(1.25)`});
+  labels(vis);
+  screen.selectAll('g.eye').remove();
+  const sd=sel&&vs.has(sel)?D.find(d=>d.id==sel):null;
+  if(sd){const [x,y]=T.apply(P(sd.lat,sd.lng));const eg=screen.append('g').attr('class','eye').attr('transform',`translate(${x},${y-15}) scale(1.35)`).style('pointer-events','none');const b=eg.append('g').attr('class','bob');
+    b.append('path').attr('d','M-19 -36h38a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6h-13l-6 7-6-7h-13a6 6 0 0 1-6-6v-14a6 6 0 0 1 6-6z').attr('fill','#2563eb').attr('stroke','#fff').attr('stroke-width',2);
+    b.append('path').attr('d','M-11 -23Q0 -32 11 -23Q0 -14 -11 -23Z').attr('fill','#fff');
+    b.append('circle').attr('cx',0).attr('cy',-23).attr('r',3.6).attr('fill','#16181d');
+    b.append('circle').attr('cx',1.2).attr('cy',-24.2).attr('r',1.1).attr('fill','#fff');}
+}
+const ok=d=>d.save!=null&&d.save>=S.goal;
+function labels(vis){
+  if(!st.labels){vis=vis.filter(d=>d.id==sel||d.id==hov);if(!vis.length){gpl.selectAll('*').remove();return}}
+  const W=svg.node().clientWidth,H=svg.node().clientHeight,img=false;
+  const pr=d=>(d.id==sel?1e6:0)+(d.id==hov?5e5:0)+(isFav(d.id)?1e4:0)+(S.cmp.includes(d.id)?5e3:0)+(d.score||0);
+  const pts=vis.map(d=>{const [x,y]=T.apply(P(d.lat,d.lng));return {d,x,y}});
+  const boxes=pts.map(o=>({x:o.x-10,y:o.y-10,w:20,h:20}));
+  {const [tx,ty]=T.apply(P(...TOWER));boxes.push({x:tx-14,y:ty-14,w:205,h:28})}
+  const sr=svg.node().getBoundingClientRect();['.legend','#tray','#drawer','.zoomb'].forEach(q=>{const el=document.querySelector(q);if(el&&!el.hidden){const r=el.getBoundingClientRect();if(r.width)boxes.push({x:r.left-sr.left-4,y:r.top-sr.top-4,w:r.width+8,h:r.height+8})}});
+  const hit=(a)=>a.x<4||a.y<4||a.x+a.w>W-4||a.y+a.h>H-4||boxes.some(b=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h);
+  const placed=[];
+  [...pts].sort((a,b)=>pr(b.d)-pr(a.d)).forEach(o=>{const t=short(o.d.name)+(S.status[o.d.id]?.s=='full'?' • เต็ม':''),h=img&&o.d.img?36:24,w=lblW(t)+(img&&o.d.img?44:18)+4;const force=o.d.id==sel||o.d.id==hov;
+    const cand=[];for(const r of [20,40,70,105])for(const [ux,uy] of [[1,-.6],[1,.6],[-1,-.6],[-1,.6],[1,0],[-1,0],[0,-1],[0,1]]){const dx=ux*r,dy=uy*r;cand.push({x:ux>0?o.x+dx:ux<0?o.x+dx-w:o.x-w/2,y:uy>0?o.y+dy:uy<0?o.y+dy-h:o.y-h/2})}
+    for(const c of cand){const b={...c,w,h};if(!hit(b)){boxes.push(b);placed.push({...b,d:o.d,t,px:o.x,py:o.y});return}}
+    if(force){const b={x:o.x+20,y:o.y-h/2,w,h};boxes.push(b);placed.push({...b,d:o.d,t,px:o.x,py:o.y})}});
+  const lj=gpl.selectAll('line.ld').data(placed,x=>x.d.id);lj.exit().remove();
+  lj.enter().insert('line','foreignObject').attr('class','ld').attr('stroke-width',1.6).style('pointer-events','none').merge(lj)
+    .attr('x1',x=>x.px).attr('y1',x=>x.py).attr('x2',x=>Math.max(x.x,Math.min(x.px,x.x+x.w))).attr('y2',x=>Math.max(x.y,Math.min(x.py,x.y+x.h))).attr('stroke',x=>ZONES[x.d.zone][1]).attr('stroke-opacity',x=>x.d.id==sel||x.d.id==hov?1:.75);
+  const j=gpl.selectAll('foreignObject.lb').data(placed,x=>x.d.id);j.exit().remove();
+  const en=j.enter().append('foreignObject').attr('class','lb');
+  en.append('xhtml:div').attr('class',x=>'mlb'+(img&&x.d.img?' im':'')).html(x=>`${img&&x.d.img?`<img src="${CDN}${esc(x.d.img)}.jpg" referrerpolicy="no-referrer" alt="" loading="lazy" onerror="this.remove()">`:''}<span>${esc(x.t)}</span>`)
+    .on('click',(e,x)=>{e.stopPropagation();if(e.shiftKey){toggleCmp(x.d.id);return}select(x.d.id)}).on('mouseenter',(e,x)=>{hov=x.d.id;hiCard()}).on('mouseleave',()=>{hov=null;hiCard()});
+  en.merge(j).attr('x',x=>x.x).attr('y',x=>x.y).attr('width',x=>x.w).attr('height',x=>x.h).each(function(x){const dv=this.firstChild;dv.style.borderLeftColor=ZONES[x.d.zone][1];dv.classList.toggle('sel',x.d.id==sel);dv.classList.toggle('rej',isRej(x.d.id))});
+}
+const zoom=d3.zoom().scaleExtent([.5,400]).on('zoom',e=>{T=e.transform;g.attr('transform',T);place()});
+svg.call(zoom).on('dblclick.zoom',null);
+svg.on('click',()=>{});
+function fit(anim){const el=svg.node(),W=el.clientWidth,H=el.clientHeight;const pts=(filtered().length?filtered():D).map(d=>P(d.lat,d.lng));pts.push(P(...TOWER));const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const x0=d3.min(xs),x1=d3.max(xs),y0=d3.min(ys),y1=d3.max(ys);const pl=60,pr=(sel?440:0)+60,pt=50,pb=60;const k=Math.min((W-pl-pr)/(x1-x0||1),(H-pt-pb)/(y1-y0||1),8);if(!anim)fitK=k;const t=d3.zoomIdentity.translate(pl+(W-pl-pr)/2-k*(x0+x1)/2,pt+(H-pt-pb)/2-k*(y0+y1)/2).scale(k);(anim?svg.transition().duration(600):svg).call(zoom.transform,t)}
+d3.select('#zi').on('click',()=>svg.transition().call(zoom.scaleBy,1.5));d3.select('#zo').on('click',()=>svg.transition().call(zoom.scaleBy,1/1.5));d3.select('#zf').on('click',()=>fit(true));
+new ResizeObserver(()=>place()).observe(svg.node());
+// ---------- tooltip ----------
+const tip=document.getElementById('tip');
+function showTip(e,d){const r=document.querySelector('main').getBoundingClientRect();const c=d.c;
+  tip.innerHTML=`${LOCAL&&d.img?`<img class="timg" src="${CDN}${esc(d.img)}.jpg" referrerpolicy="no-referrer" alt="" onerror="this.remove()">`:''}<span class="zchip"><i style="background:${ZONES[d.zone][1]}"></i>${esc(ZONES[d.zone][0])}${d.area?' • '+esc(d.area):''}</span><b>${isFav(d.id)?'<span style="color:#e63946">♥</span> ':''}${esc(d.name)}</b>
+  <div class="g"><span>ค่าเช่าเริ่ม</span><span>${fmt(d.rent)} บาท</span><span>สัญญา</span><span>${esc(d.contract||'ไม่ระบุ — โทรถาม')}</span><span>สถานี</span><span>${esc(c.station)}</span><span>ค่าเดินทาง</span><span>${c.trip===0&&!c.tripText?'0 (เดิน)':esc(c.tripText||c.trip)+' บาท/เที่ยว • '+fmt(c.month)+'/เดือน'}</span>
+  <span>ค่าที่พักจริง</span><span>${fmt(d.house)}/เดือน (รวมน้ำไฟ)</span><span>เหลือออม</span><span class="${ok(d)?'ok':'bad'}"><b style="display:inline;font-size:14px">${sgn(d.save)}</b>/เดือน ${ok(d)?'ถึงเป้า':'ไม่ถึงเป้า '+fmt(S.goal)}</span>
+  <span>คะแนนรวม</span><span><b style="display:inline;font-size:14px">${d.score}</b>/100 • ~${d.c.min??'–'} นาที</span>${S.status[d.id]?.s?`<span>สถานะ</span><span>${esc(SMAP[S.status[d.id].s][1])}${S.status[d.id].date?' • '+esc(S.status[d.id].date):''}</span>`:''}
+  <span>ความสวย (ฉัน)</span><span>${d.rating?d.rating+'/5':'ยังไม่ให้'}${rvAvg(d.id)!=null?' • รีวิวฉัน '+f1(rvAvg(d.id))+'/5 ('+rvL(d.id).length+')':''}</span><span>รีวิว</span><span>${d.reviews.length?d.reviews.length+' รายการ':'ยังไม่มี'}</span></div><div class="note" style="margin-top:6px">คลิกหมุดเพื่อดูรายละเอียดทั้งหมด</div>`;
+  tip.hidden=false;let x=e.clientX-r.left+16,y=e.clientY-r.top+16;if(x+290>r.width)x-=310;if(y+tip.offsetHeight>r.height)y=r.height-tip.offsetHeight-8;tip.style.left=x+'px';tip.style.top=y+'px'}
+// ---------- filters & list ----------
+const isHidden=d=>(d.sheet=='ใกล้ลุมพินี 40 แห่ง'&&d.rating!=null&&d.rating<3);
+const NQ=x=>String(x||'').toLowerCase().replace(/[\s\-_.,()\/@'’]+/g,'');
+const qHit=(d,q)=>(d._n??=NQ(d.name+'|'+d.area+'|'+ZONES[d.zone][0]+'|'+d.id+'|'+(()=>{try{return decodeURIComponent(String(d.link||'').split('/').pop())}catch(e){return ''}})())).includes(q);
+function qMatches(raw){const q=NQ(raw);if(!q)return [];const sw=d=>NQ(d.name).startsWith(q)?0:NQ(d.name).includes(q)?1:2;return D.filter(d=>qHit(d,q)).sort((a,b)=>sw(a)-sw(b)||a.name.localeCompare(b.name,'th'))}
+function filtered(){const q=NQ(st.q);return D.filter(d=>d.id==sel||(st.showHidden||!isHidden(d))&&(st.showFull||S.status[d.id]?.s!='full'||d.id==sel)&&st.zones.has(d.zone)&&(d.rent==null||(d.rent>=st.min&&d.rent<=st.max))&&(st.rate=='all'||(st.rate=='none'?!d.rating:(d.rating||0)>=+st.rate))&&(!st.budget||ok(d))&&(!st.reviews||d.reviews.length)&&(!st.tracked||S.status[d.id]?.s)&&(!st.fav||isFav(d.id))&&(!q||qHit(d,q)))}
+function saveFlt(){S.flt={rate:st.rate};for(const k of FLAGS)S.flt[k]=!!st[k];saveState()}
+function ui(){
+  const zc=d3.select('#zones');
+  Object.entries(ZONES).forEach(([k,[n,c]])=>{const cnt=D.filter(d=>d.zone==k).length;zc.append('button').attr('class','chip on').attr('data-z',k).html(`<i style="background:${c}"></i>${esc(n)} <span style="opacity:.7">${cnt}</span>`).on('click',function(){st.zones.has(k)?st.zones.delete(k):st.zones.add(k);this.classList.toggle('on');render()})});
+  d3.select('#zall').on('click',()=>{const all=st.zones.size==Object.keys(ZONES).length;st.zones=new Set(all?[]:Object.keys(ZONES));zc.selectAll('.chip').classed('on',!all);render()});
+  const rc=d3.select('#rates');[['all','ทั้งหมด'],['4','4/5 ขึ้นไป'],['3','3/5 ขึ้นไป'],['none','ยังไม่ให้คะแนน']].forEach(([v,n])=>rc.append('button').attr('class','chip'+(v==st.rate?' on':'')).text(n).on('click',function(){st.rate=v;saveFlt();rc.selectAll('.chip').classed('on',false);this.classList.add('on');render()}));
+  const fc=d3.select('#flags');[['labels','ชื่อหอบนแผนที่'],['fav','♥ เฉพาะที่กดใจ'],['showFull','แสดงหอที่เต็ม (สีจาง)'],['showHidden','แสดงหอที่ซ่อน (ต่ำกว่า 3/5)'],['budget','เฉพาะที่ถึงเป้าออม'],['tracked','เฉพาะที่ติดต่อแล้ว'],['reviews','เฉพาะที่มีรีวิว']].forEach(([k,n])=>fc.append('button').attr('class','chip'+(st[k]?' on':'')).text(n).on('click',function(){st[k]=!st[k];this.classList.toggle('on');saveFlt();render()}));
+  const mn=document.getElementById('minp'),mx=document.getElementById('maxp');
+  const upd=()=>{st.min=Math.min(+mn.value,+mx.value);st.max=Math.max(+mn.value,+mx.value);document.getElementById('minv').textContent=fmt(st.min);document.getElementById('maxv').textContent=fmt(st.max);render()};
+  mn.oninput=upd;mx.oninput=upd;document.getElementById('minv').textContent=fmt(st.min);document.getElementById('maxv').textContent=fmt(st.max);
+  {const qi=document.getElementById('q'),qr=document.getElementById('qres');let qa=0,qm=[];
+   const draw=()=>{qm=qMatches(qi.value).slice(0,12);if(!qi.value.trim()){qr.hidden=true;return}const vs=new Set(filtered().map(d=>d.id));
+     qr.innerHTML=qm.length?qm.map((d,i)=>`<button class="qi${i==qa?' on':''}" data-id="${d.id}"><i style="background:${ZONES[d.zone][1]}"></i><span><b>${isRej(d.id)?`<s>${esc(d.name)}</s>`:esc(d.name)}</b><small>${esc(ZONES[d.zone][0])} • เช่า ${fmt(d.rent)} • ${d.km} กม.${vs.has(d.id)?'':' • ซ่อนอยู่ด้วยตัวกรอง'}</small></span></button>`).join('')+`<div class="qn">${qMatches(qi.value).length} หอที่ชื่อตรง • ↑↓ เลือก • Enter เปิด</div>`:'<div class="qn">ไม่เจอหอชื่อนี้ ลองพิมพ์สั้นลง</div>';
+     qr.hidden=false;qr.querySelectorAll('.qi').forEach(b=>b.onmousedown=e=>{e.preventDefault();pick(b.dataset.id)})};
+   const pick=id=>{qr.hidden=true;qi.blur();findGo(id)};
+   qi.oninput=()=>{st.q=qi.value;qa=0;render();draw()};
+   qi.onfocus=draw;qi.onblur=()=>setTimeout(()=>qr.hidden=true,120);
+   qi.onkeydown=e=>{if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();if(!qm.length)return;qa=(qa+(e.key=='ArrowDown'?1:-1)+qm.length)%qm.length;draw()}else if(e.key=='Enter'){if(qm[qa])pick(qm[qa].id)}else if(e.key=='Escape'){qr.hidden=true;qi.blur()}};
+   document.addEventListener('keydown',e=>{if(e.key=='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){e.preventDefault();qi.focus();qi.select()}})}
+  document.getElementById('sort').onchange=e=>{st.sort=e.target.value;render()};
+  const lg=document.getElementById('legend'),lgt=document.getElementById('lgt');const lgs=()=>{lg.classList.toggle('min',S.legendMin);lgt.setAttribute('aria-expanded',String(!S.legendMin));document.getElementById('lgi').textContent=S.legendMin?'แสดง ▾':'ซ่อน ▴'};lgs();lgt.onclick=()=>{S.legendMin=!S.legendMin;lgs();saveState();place()};
+  document.getElementById('bTop').onclick=openTop;document.getElementById('bPipe').onclick=openPipe;document.getElementById('bCmp').onclick=openCmp;
+  drawZones();
+}
+function render(){
+  calcAll();
+  const v=filtered();const s=st.sort;
+  v.sort((a,b)=>isRej(a.id)-isRej(b.id)||(s=='rent'?(a.rent??1e9)-(b.rent??1e9):s=='km'?a.km-b.km:s=='rating'?(b.rating||0)-(a.rating||0)||b.score-a.score:s=='save'?(b.save??-1e9)-(a.save??-1e9):b.score-a.score));
+  const inb=v.filter(ok);
+  document.getElementById('stats').innerHTML=`<div class="stat"><b>${v.length}</b><span>หอที่แสดง</span></div><div class="stat"><b class="ok">${inb.length}</b><span>ถึงเป้าออม ${fmt(S.goal)}</span></div><div class="stat" title="ค่าเช่า + ค่าไฟน้ำ + เดินทาง ที่ยังเหลือออมตามเป้า"><b>${fmt(ceil())}</b><span>เพดานค่าที่พัก/เดือน</span></div>`;
+  document.getElementById('nPipe').textContent=Object.values(S.status).filter(o=>o.s).length;document.getElementById('nCmp').textContent=S.cmp.length;
+  document.getElementById('count').textContent=`${v.length} หอ • เรียงตาม${document.getElementById('sort').selectedOptions[0].text}`;
+  const tag=d=>{const o=S.status[d.id];if(!o||!o.s)return '';const w=o.s=='sent'?daysSince(o.date):null;return `<span class="stag" style="background:${SMAP[o.s][2]}">${esc(SMAP[o.s][1])}${o.s=='sent'&&o.date?' '+esc(o.date.slice(5).split('-').reverse().join('/')):''}</span>${w!=null&&w>=WAITD?`<span class="stag" style="background:var(--bad)">รอตอบ ${w} วัน</span>`:''}`};
+  document.getElementById('list').innerHTML=v.length?v.map(d=>`<div class="card${d.id==sel?' sel':''}${isRej(d.id)?' rej':''}" data-id="${d.id}"><span class="dot" style="background:${ZONES[d.zone][1]}"></span><div class="nm"><button class="hrt${isFav(d.id)?' on':''}" data-fav="${d.id}" aria-label="กดใจ" title="กดใจ">${isFav(d.id)?'♥':'♡'}</button>${d.from?`<span class="ftag">เข้าได้ ${thD(d.from)}</span>`:''}${isRej(d.id)?`<s>${esc(d.name)}</s><span class="rjt">✕ ${esc(S.rej[d.id].r||'ไม่เอา')}</span>`:esc(d.name)}${tag(d)}</div><div class="tot ${ok(d)?'ok':'bad'}">${sgn(d.save)}<small>เหลือออม/เดือน</small></div><div class="meta"><span class="sc" title="คะแนนรวม">${d.score}</span> ${esc(ZONES[d.zone][0])} • ${d.km} กม. • เช่า ${fmt(d.rent)}${d.rating?' • สวย '+d.rating+'/5':''}${rvAvg(d.id)!=null?' • รีวิว '+f1(rvAvg(d.id))+'/5':''}<button class="cmpb${S.cmp.includes(d.id)?' on':''}" data-cmp="${d.id}">${S.cmp.includes(d.id)?'✓ เทียบ':'+ เทียบ'}</button></div></div>`).join(''):'<div class="empty">ไม่มีหอที่ตรงตัวกรอง ลองขยายช่วงราคาหรือเปิดโซนเพิ่ม</div>';
+  document.querySelectorAll('.card .hrt').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
+  document.querySelectorAll('.card .cmpb').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleCmp(b.dataset.cmp)});
+  drawTray();
+  document.querySelectorAll('.card').forEach(c=>{c.onclick=()=>select(c.dataset.id);c.onmouseenter=()=>{hov=c.dataset.id;pins()};c.onmouseleave=()=>{hov=null;pins()}});
+  drawZones();place();
+}
+function hiCard(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('hov',c.dataset.id==hov));const c=document.querySelector(`.card[data-id="${hov}"]`);if(c)c.scrollIntoView({block:'nearest'})}
+// ---------- drawer ----------
+const dr=document.getElementById('drawer');
+function select(id,keep){sel=id;const d=D.find(x=>x.id==id);if(!d){dr.hidden=true;render();return}
+  const c=d.c,pct=v=>Math.min(100,v/9000*100);
+  dr.innerHTML=`<button class="close" id="cls">ปิด ✕</button><span class="zchip"><i style="background:${ZONES[d.zone][1]}"></i>${esc(ZONES[d.zone][0])}${d.area?' • '+esc(d.area):''}</span>
+  <h2>${isRej(d.id)?`<s>${esc(d.name)}</s>`:esc(d.name)}</h2><button class="hbig${isFav(d.id)?' on':''}" id="favB">${isFav(d.id)?'♥ กดใจแล้ว':'♡ กดใจหอนี้'}</button> <button class="hbig rjb${isRej(d.id)?' on':''}" id="rejB">${isRej(d.id)?'↩ เอากลับมา':'✕ ไม่เอาหอนี้'}</button>${isRej(d.id)?`<div class="rjbox"><b>✕ ไม่เอาหอนี้ เพราะ</b><select id="rejR" aria-label="เหตุผลที่ไม่เอา"><option value="">— เลือกเหตุผล —</option>${REJ.map(x=>`<option${x==S.rej[d.id].r?' selected':''}>${esc(x)}</option>`).join('')}</select><input id="rejN" placeholder="โน้ตเพิ่ม (ไม่บังคับ)" value="${esc(S.rej[d.id].note)}"></div>`:''}<div class="note">จากชีต “${esc(d.sheet)}”${d.no?' • #'+d.no:''} • ห่างที่ทำงาน ${d.km} กม. (เส้นตรง)</div>
+  ${LOCAL?'<div class="gal" id="gal"><div class="note" style="grid-column:1/-1">กำลังโหลดรูปจากประกาศ…</div></div>':'<div class="note" style="margin-top:10px">รูปห้องดูได้ในเวอร์ชันในเครื่อง (python3 serve.py) หรือกดปุ่มเปิดประกาศ Renthub ด้านล่าง</div>'}
+  <div class="figs"><div><span>คะแนนรวม</span><b>${d.score}<small style="font-size:13px;font-weight:500">/100</small></b></div><div><span>ค่าที่พักจริง/เดือน</span><b>${fmt(d.house)}</b></div><div><span>เหลือออม/เดือน</span><b class="${ok(d)?'ok':'bad'}">${sgn(d.save)}</b></div></div>
+  <div class="bar"><i style="width:${pct(d.house||0)}%;background:${ok(d)?'var(--ok)':'var(--bad)'}"></i><em style="left:${pct(ceil())}%"></em></div>
+  <div class="note">${ok(d)?`ถึงเป้าออม ${fmt(S.goal)} แล้ว เหลือเกินเป้า ${fmt(d.save-S.goal)} บาท/เดือน`:`ไม่ถึงเป้าออม ขาด ${fmt(S.goal-(d.save??0))} บาท/เดือน`} • เส้นดำ = เพดานค่าที่พัก ${fmt(ceil())} (คำนวณจากเป้าออม)</div>
+  <div class="sec"><h3>สถานะการติดต่อ <span class="note" style="font-weight:500">${S.status[d.id]?.s?'':'• ยังไม่ติดต่อ'}${(()=>{const o=S.status[d.id];const w=o?.s=='sent'?daysSince(o.date):null;return w!=null&&w>=WAITD?` • <span class="bad">ทักไป ${w} วันแล้วยังไม่ตอบ ลองทักซ้ำหรือโทร</span>`:''})()}</span></h3><div class="pipe" id="pipe">${STATUS.map(([k,n,col])=>`<button data-s="${k}" class="${S.status[d.id]?.s==k?'on':''}" style="${S.status[d.id]?.s==k?'background:'+col:''}">${n}</button>`).join('')}</div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:14px"><span class="note">วันที่ทัก</span><input type="date" id="pdate" value="${esc(S.status[d.id]?.date||'')}"><select id="pch" aria-label="ช่องทาง"><option value="">ช่องทาง</option>${CHS.map(x=>`<option${S.status[d.id]?.ch==x?' selected':''}>${x}</option>`).join('')}</select><button class="hb" id="addCmp" style="margin-left:auto;padding:4px 11px">${S.cmp.includes(d.id)?'✓ อยู่ในรายการเทียบ':'＋ เพิ่มเข้าเทียบ'}</button></div>
+  <textarea id="pnote" placeholder="โน้ต เช่น LINE ID/เบอร์ ถามอะไรไปแล้ว หอตอบว่าอะไร">${esc(S.status[d.id]?.note||'')}</textarea><div class="note" id="pmsg"></div>${ckHtml(d)}</div>
+  <div class="sec"><h3>เงินตามแผน 6 เดือน</h3>${costBox(d)}<div class="kv"><span>ค่าเช่า</span><span>${fmt(d.rent)}${S.cost[d.id]?.rent!=null&&d.rentL!=null?` <span class="note">• ประกาศเดิม ${fmt(d.rentL)}</span>`:''}${S.cost[d.id]?.note?` <span class="note">• ${esc(S.cost[d.id].note)}</span>`:''}</span>${d.from?`<span>เข้าอยู่ได้</span><span><b>${thD(d.from)}</b></span>`:''}<span>ค่าไฟ + น้ำ</span><span>${fmt(d.u.sum)} <span class="note">• ${esc(d.u.txt)}</span></span><span>เดินทาง</span><span>${fmt(d.cm)} <span class="note">• ${PLAN.days} วันเข้าออฟฟิศ/เดือน ตามแผน</span></span><span>ซัก + อบผ้า</span><span>${fmt(d.lau)} <span class="note">• ${S.lpB} ตะกร้า (ขาว/สี) × ${S.lpT} ครั้ง/สัปดาห์ × ${fmt(lpPer(d))} บ./ตะกร้า${S.lp[d.id]?' (ราคาของหอนี้)':''}</span><br><label class="note">ราคาซัก+อบต่อตะกร้าของหอนี้ <input type="number" min="0" step="10" style="width:72px" value="${lpPer(d)}" onchange="setLp('${d.id}',this.value)"></label></span><span><b>ค่าที่พักจริง</b></span><span><b>${fmt(d.house)}</b>/เดือน <span class="note">• แผนเดิม 8,767 (รวมซักผ้า 433)</span></span><span>เหลือออม</span><span class="${ok(d)?'ok':'bad'}"><b>${sgn(d.save)}</b>/เดือน <span class="note">• แผนเดิม +6,000</span></span><span>ค่าเช่าสูงสุดที่ยังถึงเป้า</span><span>${fmt(d.rentMax)} บาท ${d.rent!=null?(d.rent<=d.rentMax?'<span class="ok">(ตอนนี้ต่ำกว่า '+fmt(d.rentMax-d.rent)+')</span>':'<span class="bad">(ตอนนี้เกิน '+fmt(d.rent-d.rentMax)+' ต่อรองได้ไหม)</span>'):''}</span></div>
+  <h3 style="margin-top:16px">เงินก้อนตอนย้ายเข้า</h3><div class="kv"><span>มัดจำ/ประกัน</span><span>${fmt(d.mv.dep)}</span><span>ค่าเช่าล่วงหน้า</span><span>${fmt(d.mv.adv)}</span>${d.book?`<span>ค่าจอง</span><span>${fmt(d.book)} <span class="note">• จ่ายก่อนตอนจอง หักจากยอดนี้ตอนเข้าอยู่</span></span>`:''}<span>ค่าขนย้าย</span><span>${fmt(S.moving)} <span class="note">• ปรับได้ที่ปุ่ม Top 5 และตั้งค่าเงิน</span></span><span><b>รวมต้องจ่าย</b></span><span><b>${fmt(d.need)}</b> <span class="note">• แผนเดิม ${fmt(12000+S.moving)}</span></span></div>
+  <div class="note" style="margin-top:4px">${S.cost[d.id]&&(S.cost[d.id].dep!=null||S.cost[d.id].adv!=null)?'ตัวเลขที่แก้เอง • ':''}จากชีต: “${esc(d.mv.txt)}”${d.mv.est?' • เป็นค่าประมาณ โทรถามยืนยัน':''}</div>${moveBox(d)}
+  <h3 style="margin-top:16px">เงินสดปลายเดือน ถ้าอยู่หอนี้</h3>${d.sim?simSvg(d):''}
+  <div class="note">แท่ง = หอนี้ • เส้นประ = แผนเดิม (ค่าเช่า 6,000) • มี.ค. คือเดือนว่างงานตามแผน • ต่ำสุด ${sgn(d.sim?Math.min(...d.sim):null)}</div>
+  ${d.sim&&Math.min(...d.sim)<0?`<div class="warnbox">⚠️ เงินสดติดลบในเดือน ${d.sim.map((x,i)=>x<0?PLAN.months[i]:'').filter(Boolean).join(', ')} ถ้าเลือกหอนี้ตามแผน 6 เดือน</div>`:''}</div>
+  ${commuteHtml(d)}
+  <div class="sec"><h3>ความสวยที่ฉันให้ (1–5)</h3><div class="rate" id="rate">${[1,2,3,4,5].map(v=>`<button data-v="${v}" class="${d.rating==v?'on':''}">${v}</button>`).join('')}<button data-v="" class="clr">ล้าง</button></div>
+  <div class="note" id="ratemsg">${d.rating!==d.rating0?`แก้ในเว็บแล้ว (ในไฟล์ .ods เดิม ${d.rating0?d.rating0+'/5':'ไม่มีคะแนน'})`:(d.rating0?'คะแนนจากไฟล์ .ods':'ยังไม่ได้ให้คะแนน')}${isHidden(d)?' • หอนี้ถูกซ่อนจากแผนที่เพราะต่ำกว่า 3/5':''}</div>
+  ${d.mine?`<div class="mine" style="margin-top:8px">${esc(d.mine)}</div>`:''}</div>
+  ${rvHtml(d)}
+  <div class="sec"><h3>สัญญาและการติดต่อ</h3><div class="kv"><span>สัญญา</span><span>${esc(d.contract||'ไม่ระบุ — โทรถาม')}</span><span>ติดต่อ</span><span>${esc(d.contact||'ดูในประกาศ')}</span>${d.looks?`<span>ความสวย/ความใหม่</span><span>${esc(d.looks)}</span>`:''}${d.pick?`<span>ความเหมาะสม</span><span>${esc(d.pick)}</span>`:''}${d.warn?`<span>ข้อควรระวัง</span><span class="bad">${esc(d.warn)}</span>`:''}</div></div>
+  <div class="sec"><h3>รีวิว (${d.reviews.length})</h3>${d.reviews.length?d.reviews.map(r=>`<div class="rev"><div class="h">${esc(r.src)}${r.score?' • '+esc(r.score):''}${r.stars?' • '+esc(r.stars)+'★':''}${r.when?' • '+esc(r.when):''}${r.tag?' • '+esc(r.tag):''}</div>${esc(r.text)}${r.note?`<div class="note">${esc(r.note)}</div>`:''}</div>`).join(''):'<div class="note">ยังไม่มีรีวิวในไฟล์ (ค้นรีวิวไว้เฉพาะหอที่ให้ 4/5 และบางหอในโซน MRT)</div>'}</div>
+  <div class="sec"><details><summary>ข้อมูลทั้งหมดจากชีต (${d.details.length} ช่อง)</summary><div class="kv" style="margin-top:8px">${d.details.map(([k,v])=>`<span>${esc(k)}</span><span>${esc(v)}</span>`).join('')}</div></details></div>
+  <a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener">เปิดประกาศ Renthub ↗</a>`;
+  dr.querySelectorAll('#rate button').forEach(b=>b.onclick=()=>setRating(d.id,b.dataset.v?+b.dataset.v:null));
+  const pm=t=>{const e=document.getElementById('pmsg');if(e)e.textContent=t};
+  const setSt=(patch,redraw)=>{const o={...(S.status[d.id]||{}),...patch,name:d.name};if(!o.s&&!o.date&&!o.note)delete S.status[d.id];else S.status[d.id]=o;saveState(pm);if(redraw){select(d.id,true)}};
+  dr.querySelectorAll('#pipe button').forEach(b=>b.onclick=()=>{const cur=S.status[d.id]?.s;setSt({s:cur==b.dataset.s?undefined:b.dataset.s},true)});
+  document.getElementById('pdate').onchange=e=>{const p={date:e.target.value};if(e.target.value&&!S.status[d.id]?.s)p.s='sent';setSt(p,true)};
+  document.getElementById('pch').onchange=e=>setSt({ch:e.target.value},false);
+  const cq=document.getElementById('ckCopy');if(cq)cq.onclick=async()=>{const t=askMsg(d);const box=document.getElementById('ckTxt');let okc=false;try{await navigator.clipboard.writeText(t);okc=true}catch(e){}box.hidden=false;box.value=t;if(!okc){box.select()}document.getElementById('ckCmsg').textContent=okc?'คัดลอกแล้ว วางในแชต LINE ได้เลย':'คัดลอกอัตโนมัติไม่ได้ เลือกข้อความด้านล่างแล้วคัดลอกเอง'};
+  document.getElementById('pnote').oninput=e=>setSt({note:e.target.value},false);
+  document.getElementById('addCmp').onclick=()=>toggleCmp(d.id);
+  document.getElementById('favB').onclick=()=>toggleFav(d.id);
+  dr.querySelectorAll('[data-ck]').forEach(i=>i.onchange=()=>setCost(d.id,i.dataset.ck,i.value));
+  {const cc=document.getElementById('costClr');if(cc)cc.onclick=()=>{delete S.cost[d.id];saveState();calcAll();select(d.id,true)}}
+  document.querySelectorAll('.mc[data-mode]').forEach(b=>b.onclick=()=>{if(S.mode==b.dataset.mode)return;S.mode=b.dataset.mode;saveState();calcAll();select(d.id,true)});
+  document.getElementById('rejB').onclick=()=>{if(isRej(d.id))delete S.rej[d.id];else S.rej[d.id]={r:'',note:''};saveState();select(d.id,true);if(isRej(d.id))document.getElementById('rejR')?.focus()};
+  {const r=document.getElementById('rejR');if(r){r.onchange=()=>{S.rej[d.id].r=r.value;saveState();render()};document.getElementById('rejN').oninput=e=>{S.rej[d.id].note=e.target.value.slice(0,300);saveState()}}}
+  const rvm=t=>{const e=document.getElementById('rvmsg');if(e)e.textContent=t};
+  const ra=document.getElementById('rvAdd');if(ra)ra.onclick=()=>{rvF={dorm:d.id,idx:null,e:{date:today(),src:SRCS[0],sub:{},s:null,t:''}};rvDel=null;select(d.id,true)};
+  if(rvF&&rvF.dorm==d.id){const F=rvF;
+    dr.querySelectorAll('.rvf .rate button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=+b.dataset.v;if(k=='_s')F.e.s=F.e.s===v?null:v;else{if(F.e.sub[k]===v)delete F.e.sub[k];else F.e.sub[k]=v}select(d.id,true)});
+    document.getElementById('rfDate').onchange=e=>F.e.date=e.target.value;document.getElementById('rfSrc').onchange=e=>F.e.src=e.target.value;document.getElementById('rfT').oninput=e=>F.e.t=e.target.value;
+    document.getElementById('rfCancel').onclick=()=>{rvF=null;select(d.id,true)};
+    document.getElementById('rfSave').onclick=()=>{if(!eScore(F.e)&&!F.e.t.trim()){rvm('ใส่คะแนนอย่างน้อย 1 ช่อง หรือเขียนรีวิวก่อนบันทึก');return}
+      const L=rvL(d.id).slice();if(F.idx==null)L.push(F.e);else L[F.idx]=F.e;S.rv[d.id]=L;rvF=null;saveState(rvm);select(d.id,true)}}
+  dr.querySelectorAll('.rvi [data-ed]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ed;rvF={dorm:d.id,idx:i,e:JSON.parse(JSON.stringify(rvL(d.id)[i]))};rvDel=null;select(d.id,true)});
+  dr.querySelectorAll('.rvi [data-del]').forEach(b=>b.onclick=()=>{const key=d.id+':'+b.dataset.del;if(rvDel!==key){rvDel=key;select(d.id,true);return}
+    const L=rvL(d.id).slice();L.splice(+b.dataset.del,1);if(L.length)S.rv[d.id]=L;else delete S.rv[d.id];rvDel=null;if(rvF&&rvF.dorm==d.id)rvF=null;saveState(rvm);select(d.id,true)});
+  const ckSet=(k,patch,redraw)=>{const o={...(S.ck[d.id]||{})};o[k]={...(o[k]||{v:0,n:''}),...patch};if(!o[k].v&&!o[k].n)delete o[k];if(Object.keys(o).length)S.ck[d.id]=o;else delete S.ck[d.id];saveState(pm);if(redraw)select(d.id,true)};
+  dr.querySelectorAll('.ckr .bt button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=+b.dataset.v;ckSet(k,{v:S.ck[d.id]?.[k]?.v===v?0:v},true)});
+  dr.querySelectorAll('.ckr input').forEach(i=>i.oninput=()=>ckSet(i.dataset.k,{n:i.value},false));
+  const det=dr.querySelector('details.ck');if(det)det.ontoggle=()=>{ckOpen=det.open};
+  dr.hidden=false;if(!keep){dr.scrollTop=0;if(LOCAL)loadPhotos(d)}else if(LOCAL&&PH[d.id])drawGal(d);document.getElementById('cls').onclick=()=>{sel=null;dr.hidden=true;render()};
+  render();if(keep)return;const el=document.querySelector(`.card[data-id="${id}"]`);if(el)el.scrollIntoView({block:'nearest'});
+  const W=svg.node().clientWidth,H=svg.node().clientHeight,[x,y]=T.apply(P(d.lat,d.lng));if(x>W-460||x<40||y<40||y>H-40){const p=P(d.lat,d.lng);svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity.translate((W-440)/2-T.k*p[0],H/2-T.k*p[1]).scale(T.k))}
+}
+// ---------- saved ratings ----------
+let DB=null;const OV={};
+function applyOV(){D.forEach(d=>{d.rating=(d.id in OV)?OV[d.id]:d.rating0})}
+let MODE='none';
+async function initDb(){
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+    try{const r=await fetch('ratings.json',{cache:'no-store'});if(r.ok){const j=await r.json();for(const k in j)OV[k]=j[k]&&typeof j[k].rating=='number'?j[k].rating:null;MODE='file';applyOV();render();return}}catch(e){}
+  }
+  try{DB=await window.claude?.use?.('db')}catch(e){DB=null}
+  if(DB){MODE='db';DB.collection('ratings').onSnapshot(snap=>{snap.docs.forEach(x=>{const v=x.data();OV[x.id]=v&&typeof v.rating=='number'?v.rating:null});applyOV();render();if(sel)select(sel,true)},()=>{});return}
+  MODE='ls';try{Object.assign(OV,JSON.parse(localStorage.getItem('dormRatings')||'{}'))}catch(e){}
+  applyOV();render();
+}
+async function setRating(id,v){
+  const d=D.find(x=>x.id==id);OV[id]=v;applyOV();select(id,true);
+  const say=t=>{const mm=document.getElementById('ratemsg');if(mm)mm.textContent=t};
+  const hid=v!=null&&v<3&&d.sheet=='ใกล้ลุมพินี 40 แห่ง'?' • หอนี้จะถูกซ่อนจากแผนที่ (เปิด "แสดงหอที่ซ่อน" เพื่อดู)':'';
+  try{
+    if(MODE=='file'){const r=await fetch('save-rating',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,rating:v,name:d.name})});if(!r.ok)throw 0;say('บันทึกลงไฟล์ ratings.json แล้ว'+hid)}
+    else if(MODE=='db'){await DB.collection('ratings').doc(id).set({rating:v,at:new Date().toISOString()});say('บันทึกแล้ว'+hid)}
+    else{localStorage.setItem('dormRatings',JSON.stringify(OV));say('บันทึกไว้ในเบราว์เซอร์นี้แล้ว'+hid)}
+  }catch(e){say(MODE=='file'?'บันทึกไม่สำเร็จ ตรวจว่า serve.py ยังรันอยู่':'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}
+}
+// ---------- photos (local only) ----------
+const PH={};
+async function loadPhotos(d){
+  if(!PH[d.id]){try{const r=await fetch('photos?u='+encodeURIComponent(d.link));const j=await r.json();PH[d.id]=j.photos&&j.photos.length?j.photos:(d.img?[CDN+d.img+'.jpg']:[]);}catch(e){PH[d.id]=d.img?[CDN+d.img+'.jpg']:[]}}
+  if(sel==d.id)drawGal(d);
+}
+function drawGal(d){const g=document.getElementById('gal');if(!g)return;const ps=PH[d.id]||[];
+  g.innerHTML=ps.length?ps.map((u,i)=>/^https:\/\//.test(u)?`<img class="${i?'':'big'}" src="${esc(u)}" loading="lazy" referrerpolicy="no-referrer" alt="" data-i="${i}">`:'').join(''):'<div class="note" style="grid-column:1/-1">ไม่มีรูปในประกาศ</div>';
+  g.querySelectorAll('img').forEach(im=>{im.onclick=()=>lightbox(ps,+im.dataset.i);im.onerror=()=>{im.remove();if(!g.querySelector('img'))g.innerHTML='<div class="note" style="grid-column:1/-1">โหลดรูปไม่ได้ ลองกดเปิดประกาศ Renthub ด้านล่าง</div>'}})}
+function lightbox(ps,i){const o=document.createElement('div');o.className='lb';document.body.appendChild(o);
+  const show=()=>{o.innerHTML=`<img src="${esc(ps[i])}" referrerpolicy="no-referrer" alt=""><button style="left:20px" aria-label="ก่อนหน้า">‹</button><button style="right:20px" aria-label="ถัดไป">›</button><div class="cnt">${i+1} / ${ps.length} • คลิกพื้นหลังหรือกด Esc เพื่อปิด</div>`;const [p,n]=o.querySelectorAll('button');p.onclick=e=>{e.stopPropagation();i=(i-1+ps.length)%ps.length;show()};n.onclick=e=>{e.stopPropagation();i=(i+1)%ps.length;show()}};
+  show();o.onclick=()=>close();const key=e=>{if(e.key=='Escape')close();if(e.key=='ArrowRight'){i=(i+1)%ps.length;show()}if(e.key=='ArrowLeft'){i=(i-1+ps.length)%ps.length;show()}e.stopPropagation()};
+  const close=()=>{o.remove();document.removeEventListener('keydown',key,true)};document.addEventListener('keydown',key,true)}
+function moveBox(d){const have=S.start+PLAN.family,left=have-d.need;const ex1=PLAN.row7[0]-PLAN.trans/PLAN.days*PLAN.od[0]-PLAN.util+d.u.sum+d.perDay*PLAN.od[0];const daily=ex1/30,days=Math.floor(Math.max(0,left)/daily);
+  if(left<0)return `<div class="warnbox">เงินก่อนเงินเดือนแรก ${fmt(have)} (ครอบครัว 15,000${S.start?' + เงินตั้งต้น '+fmt(S.start):''}) ไม่พอจ่ายเข้าหอ ขาด ${fmt(-left)} บาท</div>`;
+  const t=`จ่ายเข้าหอแล้วเหลือ ${fmt(left)} จากเงินก่อนเงินเดือนแรก ${fmt(have)} • ใช้ชีวิตได้ ~${days} วัน (ใช้จ่าย ~${fmt(daily)}/วันตามแผน)`;
+  return days>=S.payday?`<div class="okbox">✓ ${t} พอถึงเงินเดือนแรกใน ${S.payday} วัน</div>`:`<div class="warnbox">⚠️ ${t} แต่เงินเดือนแรกออกใน ${S.payday} วัน ขาดราว ${fmt((S.payday-days)*daily)} บาท</div>`}
+function toggleFav(id){const i=S.fav.indexOf(id);if(i>=0)S.fav.splice(i,1);else S.fav.push(id);saveState();if(sel)select(sel,true);else render()}
+function rvHtml(d){const L=rvL(d.id),avg=rvAvg(d.id),F=rvF&&rvF.dorm==d.id?rvF:null;const st5=x=>x==null?'–':f1(x)+'★';
+  const btns=(k,cur)=>`<span class="rate sm">${[1,2,3,4,5].map(v=>`<button data-k="${k}" data-v="${v}" class="${cur===v?'on':''}">${v}</button>`).join('')}</span>`;
+  let h=`<div class="sec"><h3 style="display:flex;align-items:center;gap:8px">รีวิวของฉัน <span class="note" style="font-weight:500">${L.length?`เฉลี่ย ${st5(avg)} จาก ${L.length} รีวิว`:'ยังไม่มี'}</span>${F?'':'<button class="hb" id="rvAdd" style="margin-left:auto;padding:3px 11px">＋ เพิ่มรีวิว</button>'}</h3>`;
+  if(L.length)h+=`<div class="subg">${SUBS.map(([k,n])=>`<span>${n} <b>${f1(rvSubAvg(d.id,k))}</b></span>`).join('')}</div>`;
+  if(F)h+=`<div class="rvf"><div class="row"><input type="date" id="rfDate" value="${esc(F.e.date)}"><select id="rfSrc">${SRCS.map(x=>`<option${x==F.e.src?' selected':''}>${x}</option>`).join('')}</select><b style="margin-left:auto;align-self:center">${F.idx==null?'รีวิวใหม่':'แก้ไขรีวิว'}</b></div>
+    ${SUBS.map(([k,n])=>`<div class="srow"><span>${n}</span>${btns(k,F.e.sub[k])}</div>`).join('')}
+    <div class="srow" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span><b>คะแนนรวมรีวิวนี้</b><div class="note">ไม่กด = ใช้ค่าเฉลี่ยคะแนนย่อย (${f1(subAvg(F.e))})</div></span>${btns('_s',F.e.s)}</div>
+    <textarea id="rfT" placeholder="เล่าสั้นๆ เช่น ห้องเงียบ เจ้าของใจดี น้ำไหลแรง แต่ทางเดินมืด">${esc(F.e.t)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="go2" id="rfSave">บันทึกรีวิว</button><button class="hb" id="rfCancel">ยกเลิก</button></div></div>`;
+  h+=L.map((e,i)=>({e,i})).reverse().map(({e,i})=>`<div class="rvi"><div class="h"><b>${st5(eScore(e))}</b>${esc(e.src)}${e.date?' • '+esc(e.date):''}<span class="acts"><button data-ed="${i}">แก้ไข</button><button data-del="${i}" class="${rvDel===d.id+':'+i?'dz':''}">${rvDel===d.id+':'+i?'กดอีกครั้งเพื่อลบ':'ลบ'}</button></span></div>${SUBS.filter(([k])=>e.sub?.[k]).map(([k,n])=>`<span class="subc">${n} ${e.sub[k]}</span>`).join('')}${e.t?`<div style="margin-top:2px">${esc(e.t)}</div>`:''}</div>`).join('');
+  const c=ckCount(d.id);
+  return h+`<div class="note" id="rvmsg">คะแนนรีวิวของฉัน = ค่าเฉลี่ยของทุกรีวิว (แต่ละรีวิวใช้คะแนนรวมที่กด หรือค่าเฉลี่ยคะแนนย่อย)${c.y+c.n?` • เช็กลิสต์ ✓${c.y} ✗${c.n} นับรวม 25%`:''}</div></div>`}
+function askMsg(d){const o=S.ck[d.id]||{};const qs=CHECK.filter(([k,,,q])=>q&&!o[k]?.v).map(x=>x[3]);
+  return `สวัสดีครับ/ค่ะ สนใจห้องที่ ${d.name} ค่าเช่า ${fmt(d.rent)} บาท ตอนนี้ยังมีห้องว่างไหมครับ/คะ\nขอสอบถามเพิ่มเติมดังนี้\n${qs.map((q,i)=>`${i+1}. ${q}`).join('\n')}\nขอบคุณครับ/ค่ะ`}
+function ckHtml(d){const o=S.ck[d.id]||{},c=ckCount(d.id);
+  return `<details class="ck"${ckOpen?' open':''}><summary>คำถามที่ต้องทักถามหอ <span class="note">• ✓ ${c.y} ✗ ${c.n} จาก ${CHECK.length} ข้อ</span></summary><div class="note" style="margin:6px 0">✓ = ได้คำตอบแล้วโอเค • ✗ = คำตอบไม่โอเค • โน้ตไว้ว่าหอตอบอะไร</div><div style="display:flex;gap:8px;align-items:center"><button class="hb" id="ckCopy" style="padding:4px 11px">📋 คัดลอกคำถามที่ยังไม่ได้ถาม</button><span class="note" id="ckCmsg"></span></div><textarea id="ckTxt" readonly hidden style="min-height:150px"></textarea>${CHECK.map(([k,n,h])=>`<div class="ckr"><b>${n}</b><span class="h">${h}</span><span class="bt"><button data-k="${k}" data-v="1" class="${o[k]?.v===1?'y':''}" aria-label="ผ่าน">✓</button><button data-k="${k}" data-v="-1" class="${o[k]?.v===-1?'n':''}" aria-label="ไม่ผ่าน">✗</button></span><input data-k="${k}" placeholder="โน้ต" value="${esc(o[k]?.n||'')}"></div>`).join('')}</details>`}
+function toggleCmp(id){const i=S.cmp.indexOf(id);if(i>=0)S.cmp.splice(i,1);else{S.cmp.push(id);if(S.cmp.length>MAXC)S.cmp.shift()}saveState();if(sel)select(sel,true);else render()}
+function drawTray(){const t=document.getElementById('tray');if(!t)return;const ds=S.cmp.map(id=>D.find(d=>d.id==id)).filter(Boolean);
+  if(!ds.length){t.hidden=true;return}t.hidden=false;t.style.right=dr.hidden?'70px':'470px';
+  t.innerHTML=`<b>เทียบ ${ds.length}/${MAXC}</b>${ds.map(d=>`<span class="tc"><span>${esc(d.name)}</span><button data-rm="${d.id}" aria-label="เอาออก">×</button></span>`).join('')}<button class="go" id="trGo" ${ds.length<2?'disabled':''}>${ds.length<2?'เลือกอีก 1 หอ':'เปิดตารางเทียบ'}</button><button class="lnk" id="trClr">ล้าง</button>`;
+  t.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>toggleCmp(b.dataset.rm));
+  document.getElementById('trGo').onclick=openCmp;document.getElementById('trClr').onclick=()=>{S.cmp=[];saveState();if(sel)select(sel,true);else render()}}
+function modal(html){closeModal();const o=document.createElement('div');o.className='modal';o.id='modal';o.innerHTML=`<div class="mbox"><button class="close" id="mcls">ปิด ✕</button>${html}</div>`;document.body.appendChild(o);o.onclick=e=>{if(e.target==o)closeModal()};o.querySelector('#mcls').onclick=closeModal;return o}
+function closeModal(){const m=document.getElementById('modal');if(m)m.remove()}
+const goSel=id=>{closeModal();select(id)};
+function findGo(id){const d=D.find(x=>x.id==id);if(!d)return;if(!st.zones.has(d.zone)){st.zones.add(d.zone);document.querySelectorAll('#zones .chip').forEach(c=>{if(c.dataset.z==d.zone)c.classList.add('on')})}select(id);const W=svg.node().clientWidth,H=svg.node().clientHeight,p=P(d.lat,d.lng),k=Math.max(T.k,(fitK||1)*4);svg.transition().duration(650).call(zoom.transform,d3.zoomIdentity.translate((W-440)/2-k*p[0],H/2-k*p[1]).scale(k))}
+function openTop(){
+  const numIn=(k,n,step)=>`<label class="num"><span>${n}</span><input type="number" data-k="${k}" step="${step||100}" min="0" value="${S[k]}"></label>`;
+  const o=modal(`<h2>Top 5 และตั้งค่าเงิน</h2><div class="note">คะแนนรวม 0–100 คำนวณจากน้ำหนักด้านซ้าย • จัดอันดับจากหอที่แสดงตามตัวกรองตอนนี้ • ทุกค่าบันทึกอัตโนมัติ</div>
+  <div class="cols"><div><h3>เงินตามแผน 6 เดือน</h3>${numIn('goal','เป้าออม/เดือน (แผน 6,000)')}${numIn('start','เงินสดตั้งต้น (นอกจากเงินครอบครัว 15,000)')}${numIn('moving','ค่าขนย้าย/ของเข้าหอ')}${numIn('payday','เงินเดือนแรกออกหลังย้ายเข้า (วัน)',1)}<h3 style="margin-top:14px">เดินทางไปทำงาน</h3><label class="num"><span>วิธีเดินทาง (หอที่เดินไม่ถึง)</span><select id="modeSel"><option value="bike"${S.mode=='bike'?' selected':''}>ขี่มอไซค์</option><option value="train"${S.mode=='train'?' selected':''}>รถไฟฟ้า / รถเมล์</option></select></label>${numIn('bkKmL','มอไซค์วิ่งได้กี่ กม./ลิตร',1)}${numIn('bkFuel','ราคาน้ำมัน บาท/ลิตร',1)}${numIn('bkPark','ค่าจอดมอไซค์ที่ทำงาน บาท/วัน',5)}<div class="note">มอไซค์: ระยะถนน ≈ ระยะตรง × 1.3 ไป-กลับวันละ 2 เที่ยว คิดตามวันเข้าออฟฟิศในแผน • หอที่เดินถึงได้ไม่มีค่าเดินทาง</div><h3 style="margin-top:14px">ซัก + อบผ้า</h3>${numIn('lpW','ค่าซักต่อตะกร้า',10)}${numIn('lpD','ค่าอบต่อตะกร้า',10)}${numIn('lpB','จำนวนตะกร้าต่อครั้ง (ขาว / สี+ถุงเท้า)',1)}${numIn('lpT','ซักกี่ครั้งต่อสัปดาห์',0.5)}<div class="note">ค่าซักอบ/เดือน = ตะกร้า × ครั้ง/สัปดาห์ × 4.33 × (ซัก + อบ) • แผนการเงินเดิมเผื่อไว้แล้ว 433 จึงหักออกก่อนรวม • หอไหนมีบริการซักอบราคาอื่น ใส่ในหน้ารายละเอียดหอนั้น</div>
+  <div class="note" id="ceilN"></div>
+  <h3 style="margin-top:18px">น้ำหนักคะแนน</h3>${WK.map(([k,n,col])=>`<div class="wt"><span><i style="background:${col}"></i>${n}</span><input type="range" min="0" max="100" step="5" data-w="${k}" value="${S.w[k]}"><b id="w_${k}">${S.w[k]}</b></div>`).join('')}
+  <div class="note" style="margin-top:6px">สูตร: คะแนนรวม = ผลรวม (น้ำหนัก × คะแนนด้านนั้น 0–1) ÷ น้ำหนักรวม × 100 • ราคา = เงินเหลือออมเทียบกับหออื่น • เดินทาง = 8 นาทีได้เต็ม 55 นาทีได้ 0 • ความสวย = คะแนน 1–5 ที่ฉันให้ (ถ้ายังไม่ให้ ใช้ดาวความสวยและปีของรูปในชีต) • รีวิวของฉัน = ค่าเฉลี่ยทุกรีวิวที่เพิ่ม (75%) + สัดส่วนเช็กลิสต์ที่ผ่าน (25%) • รีวิวออนไลน์ = Google/Renthub • ด้านที่ยังไม่มีข้อมูลนับเป็นกลาง (0.5)</div>
+  <div class="note" id="tmsg" style="margin-top:6px"></div></div><div><h3 style="display:flex;align-items:center">Top 5 ตอนนี้<button class="hb" id="cmpTop" style="margin-left:auto;padding:3px 11px">เทียบ 3 อันดับแรก</button></h3><div id="toplist"></div></div></div>`);
+  const upd=()=>{document.getElementById('ceilN').textContent=`เพดานค่าที่พัก (ค่าเช่า + ไฟน้ำ + เดินทาง + ซักผ้า) = 30,000 − ค่าใช้จ่ายอื่นตามแผน (ไม่รวมเดินทางและซักผ้า) 17,949 − เป้าออม = ${fmt(ceil())} บาท/เดือน • ใช้เป็นตัวกรอง “เฉพาะที่ถึงเป้าออม” และสีหมุด`;render();drawTop();saveState(t=>{const e=document.getElementById('tmsg');if(e)e.textContent=t})};
+  {const m=document.getElementById('modeSel');if(m)m.onchange=()=>{S.mode=m.value;upd()}}
+  o.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{const v=+i.value;if(isFinite(v)&&v>=0){S[i.dataset.k]=v;upd()}});
+  document.getElementById('cmpTop').onclick=()=>{S.cmp=filtered().filter(d=>d.rent!=null).sort((a,b)=>b.score-a.score).slice(0,3).map(d=>d.id);saveState();render();openCmp()};
+  o.querySelectorAll('input[data-w]').forEach(i=>i.oninput=()=>{S.w[i.dataset.w]=+i.value;document.getElementById('w_'+i.dataset.w).textContent=i.value;upd()});
+  upd()}
+function drawTop(){const el=document.getElementById('toplist');if(!el)return;let W=0;for(const k in S.w)W+=S.w[k];
+  const t=filtered().filter(d=>d.rent!=null).sort((a,b)=>b.score-a.score).slice(0,5);
+  el.innerHTML=t.length?t.map((d,i)=>`<div class="top" data-id="${d.id}"><div class="rk">${i+1}</div><div><b>${esc(d.name)}</b>${S.status[d.id]?.s?`<span class="stag" style="background:${SMAP[S.status[d.id].s][2]}">${esc(SMAP[S.status[d.id].s][1])}</span>`:''}</div><div class="big">${d.score}</div>
+  <div class="m">${esc(ZONES[d.zone][0])} • เช่า ${fmt(d.rent)} • ค่าที่พักจริง ${fmt(d.house)} • <span class="${ok(d)?'ok':'bad'}">เหลือออม ${sgn(d.save)}</span> • ~${d.c.min??'–'} นาที${d.rating?' • สวย '+d.rating+'/5':''}${rvAvg(d.id)!=null?' • รีวิวฉัน '+f1(rvAvg(d.id))+'/5':''}</div>
+  <div class="sbar">${WK.map(([k,n,col])=>`<i title="${n}" style="width:${W?S.w[k]*(d.cp[k]??.5)/W*100:0}%;background:${col}"></i>`).join('')}</div></div>`).join(''):'<div class="empty">ไม่มีหอที่ตรงตัวกรอง</div>';
+  el.querySelectorAll('.top').forEach(x=>x.onclick=()=>goSel(x.dataset.id))}
+function openCmp(){const ds=S.cmp.map(id=>D.find(d=>d.id==id)).filter(Boolean);
+  const pool=filtered().filter(d=>!S.cmp.includes(d.id)&&d.rent!=null).sort((a,b)=>b.score-a.score);
+  const addSel=ds.length<MAXC?`<select id="addSel"><option value="">＋ เพิ่มหอเข้าเทียบ (เรียงตามคะแนนรวม)</option>${pool.map(d=>`<option value="${d.id}">${d.score} • ${esc(d.name)} • ${esc(ZONES[d.zone][0])}</option>`).join('')}</select>`:'';
+  const wire=o=>{const a=o.querySelector('#addSel');if(a)a.onchange=()=>{if(a.value){toggleCmp(a.value);openCmp()}}};
+  if(ds.length<2){wire(modal(`<h2>เทียบหอ</h2><div class="note">เลือกได้สูงสุด ${MAXC} หอ: กด “+ เทียบ” ในรายการด้านซ้าย, Shift+คลิกหมุดบนแผนที่, หรือเลือกจากช่องด้านล่าง</div>${ds.length?`<div style="margin-top:10px">เลือกแล้ว: <b>${esc(ds[0].name)}</b></div>`:''}${addSel}`));return}
+  const yn=v=>v===1?'<span class="ok">✓</span>':v===-1?'<span class="bad">✗</span>':'<span class="note">–</span>';
+  const rows=[['คะแนนรวม',d=>`<b>${d.score}</b>/100`,d=>d.score,1],
+    ['g','เงิน'],['ค่าเช่า',d=>fmt(d.rent),d=>d.rent,-1],['ค่าไฟ + น้ำ',d=>fmt(d.u.sum)+(d.u.est?' (ใช้ค่าแผน)':''),d=>d.u.sum,-1],['เดินทาง/เดือน',d=>fmt(d.cm),d=>d.cm,-1],['ซัก + อบผ้า/เดือน',d=>fmt(d.lau),d=>d.lau,-1],
+    ['ค่าที่พักจริง/เดือน',d=>fmt(d.house),d=>d.house,-1],['เหลือออม/เดือน',d=>`<span class="${ok(d)?'ok':'bad'}">${sgn(d.save)}</span>`,d=>d.save,1],['เงินก้อนเข้าหอ',d=>fmt(d.need)+(d.mv.est?' (ประมาณ)':''),d=>d.need,-1],
+    ['เงินสดต่ำสุดใน 6 เดือน',d=>`<span class="${Math.min(...d.sim)<0?'bad':''}">${sgn(Math.min(...d.sim))}</span>`,d=>Math.min(...d.sim),1],['มัดจำ + ล่วงหน้า',d=>esc(d.mv.txt)],
+    ['g','เดินทาง'],['เวลาเดินทาง',d=>'~'+(d.c.min??'–')+' นาที',d=>d.c.min,-1],['ห่างที่ทำงาน',d=>d.km+' กม.',d=>d.km,-1],['สถานี',d=>esc(d.c.station)],
+    ['g','คะแนนและรีวิว'],['ความสวยที่ฉันให้',d=>d.rating?d.rating+'/5':'–',d=>d.rating,1],['รีวิวของฉัน (เฉลี่ย)',d=>rvAvg(d.id)!=null?`<b>${f1(rvAvg(d.id))}/5</b> <span class="note">จาก ${rvL(d.id).length} รีวิว</span>`:'–',d=>rvAvg(d.id),1],
+    ['Google',d=>d.google!=null?d.google.toFixed(1)+'★':'–',d=>d.google,1],['สภาพห้อง (ชีต)',d=>esc(DD(d)['ความสวย (ดูจากรูป)']||d.looks||'–')],['สัญญา',d=>esc(d.contract||'ไม่ระบุ')],['ข้อควรระวัง',d=>`<span class="bad">${esc(d.warn||'–')}</span>`],
+    ['สถานะ',d=>S.status[d.id]?.s?esc(SMAP[S.status[d.id].s][1])+(S.status[d.id].date?' • '+esc(S.status[d.id].date):''):'–'],['ฉันกดใจ',d=>isFav(d.id)?'<span style="color:#e63946">♥</span>':'–']];
+  if(ds.some(d=>rvL(d.id).length)){rows.push(['g','คะแนนย่อยจากรีวิวของฉัน']);SUBS.forEach(([k,n])=>rows.push([n,d=>f1(rvSubAvg(d.id,k)),d=>rvSubAvg(d.id,k),1]));rows.push(['รีวิวล่าสุด',d=>{const e=rvL(d.id).slice(-1)[0];return e&&e.t?esc(e.t):'–'}])}
+  if(ds.some(d=>ckCount(d.id).y+ckCount(d.id).n)){rows.push(['g','คำถามที่ทักถามหอ'],['ผ่าน / ไม่ผ่าน',d=>{const c=ckCount(d.id);return `✓ ${c.y} • ✗ ${c.n} • ยังไม่เช็ก ${CHECK.length-c.y-c.n}`},d=>ckCount(d.id).y-ckCount(d.id).n,1]);
+    CHECK.forEach(([k,n])=>rows.push([n,d=>{const o=S.ck[d.id]?.[k];return yn(o?.v)+(o?.n?' <span class="note">'+esc(o.n)+'</span>':'')},d=>S.ck[d.id]?.[k]?.v||null,1]))}
+  const best=(f,dir)=>{const v=ds.map(f).filter(x=>x!=null);if(v.length<2)return null;const b=dir>0?Math.max(...v):Math.min(...v);return v.every(x=>x===b)?null:b};
+  const wins=Object.fromEntries(ds.map(d=>[d.id,0]));rows.forEach(([n,f,g,dir])=>{if(n=='g'||!g)return;const b=best(g,dir);if(b!=null)ds.forEach(d=>{if(g(d)===b)wins[d.id]++})});
+  const top=Math.max(...Object.values(wins));
+  const img=d=>LOCAL&&d.img?`<img src="${CDN}${esc(d.img)}.jpg" referrerpolicy="no-referrer" alt="" onerror="this.remove()">`:'';
+  const o=modal(`<h2>เทียบหอ ${ds.length} แห่ง</h2><div class="note">ช่องสีเขียว = ดีที่สุดในแถวนั้น • คลิกชื่อหอเพื่อเปิดรายละเอียด</div>${addSel}<table class="cmp"><thead><tr><th></th>${ds.map(d=>`<td data-id="${d.id}">${img(d)}<div style="margin-top:6px">${isFav(d.id)?'<span style="color:#e63946">♥</span> ':''}${esc(d.name)}</div><div class="note" style="font-weight:400">${esc(ZONES[d.zone][0])}${d.area?' • '+esc(d.area):''}</div></td>`).join('')}</tr></thead><tbody>
+  <tr><th>ชนะกี่แถว</th>${ds.map(d=>`<td class="${wins[d.id]==top&&top>0?'best':''}"><b>${wins[d.id]}</b> แถว${wins[d.id]==top&&top>0?' 🏆':''}</td>`).join('')}</tr>
+  ${rows.map(([n,f,g,dir])=>{if(n=='g')return `<tr class="grp"><th colspan="${ds.length+1}">${f}</th></tr>`;const b=g?best(g,dir):null;return `<tr><th>${n}</th>${ds.map(d=>`<td class="${b!=null&&g(d)===b?'best':''}">${f(d)}</td>`).join('')}</tr>`}).join('')}
+  <tr><th></th>${ds.map(d=>`<td><button class="x" data-rm="${d.id}">เอาออกจากการเทียบ</button></td>`).join('')}</tr></tbody></table>`);
+  wire(o);
+  o.querySelectorAll('thead td').forEach(x=>x.onclick=()=>goSel(x.dataset.id));
+  o.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{toggleCmp(b.dataset.rm);openCmp()})}
+function openPipe(){const items=Object.entries(S.status).map(([id,o])=>({d:D.find(x=>x.id==id),o})).filter(x=>x.d&&x.o.s);
+  const col=([k,n,c])=>{const xs=items.filter(x=>x.o.s==k).sort((a,b)=>(a.o.date||'9')<(b.o.date||'9')?-1:1);
+    return `<div class="pcol"><h3><span class="stag" style="background:${c};margin:0">${n}</span> ${xs.length}</h3>${xs.map(({d,o})=>`<div class="pitem" data-id="${d.id}"><b>${esc(d.name)}</b><div class="m">${o.date?'💬 ทัก '+esc(o.date)+(o.ch?' ทาง '+esc(o.ch):'')+(o.s=='sent'&&daysSince(o.date)>=WAITD?' • <span class="bad">รอตอบ '+daysSince(o.date)+' วัน</span>':'')+' • ':''}เช่า ${fmt(d.rent)} • <span class="${ok(d)?'ok':'bad'}">ออม ${sgn(d.save)}</span> • คะแนน ${d.score}${(()=>{const c=ckCount(d.id);return c.y+c.n?` • เช็กลิสต์ ✓${c.y} ✗${c.n}`:''})()}</div>${o.note?`<div style="margin-top:3px">${esc(o.note)}</div>`:''}</div>`).join('')||'<div class="note">–</div>'}</div>`};
+  const dropN=Object.keys(S.rej).filter(id=>D.some(x=>x.id==id)).length;
+  const favs=S.fav.map(id=>D.find(x=>x.id==id)).filter(d=>d&&!S.status[d.id]?.s&&!isRej(d.id));
+  const col0=`<div class="pcol"><h3><span class="stag" style="background:#e63946;margin:0">♥ กดใจ ยังไม่ติดต่อ</span> ${favs.length}</h3>${favs.map(d=>`<div class="pitem" data-id="${d.id}"><b>${esc(d.name)}</b><div class="m">เช่า ${fmt(d.rent)} • <span class="${ok(d)?'ok':'bad'}">ออม ${sgn(d.save)}</span> • คะแนน ${d.score}</div></div>`).join('')||'<div class="note">กด ♡ ที่หอที่สนใจ จะขึ้นที่นี่</div>'}</div>`;
+  const o=modal(`<h2>ติดต่อหอ</h2><div class="note">ตั้งสถานะ วันที่ทัก ช่องทาง และโน้ตได้ในหน้ารายละเอียดหอ • ใส่วันที่ทักแล้วสถานะจะเป็น “ทักไปแล้ว” อัตโนมัติ • ทักไปเกิน ${WAITD} วันแล้วยังไม่ตอบจะขึ้นสีแดง • หอที่กด “ไม่เอา” ${dropN} แห่ง ขีดฆ่าไว้ในแผนที่และรายการ</div><div class="pl">${col0}${STATUS.map(col).join('')}</div>`);
+  o.querySelectorAll('.pitem').forEach(x=>x.onclick=()=>goSel(x.dataset.id))}
+document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if(document.getElementById('modal')){closeModal();return}if(sel){sel=null;dr.hidden=true;render()}});
+}
+</script>

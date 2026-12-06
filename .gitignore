@@ -1,0 +1,11 @@
+# ข้อมูลส่วนตัว / cache ห้ามขึ้น repo
+state.json
+ratings.json
+photos-cache.json
+photos-fav/
+_backup/
+__pycache__/
+*.ods
+*.xlsx
+.env
+.DS_Store
