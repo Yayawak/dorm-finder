@@ -45,7 +45,7 @@ python3 -m http.server    # state saved in the browser instead
 
 ## About the data
 
-`app/dorms.json` is a **demo dataset**: dorm names, locations, prices and facts from public listings plus my own notes and scores. Phone numbers, LINE IDs, listing photos and personal notes are removed; each dorm links back to its original listing. The money plan in the page is an example profile, not real personal figures.
+`app/dorms.json` is a **demo dataset**: dorm names, locations, prices and facts from public listings plus my own notes and scores. Phone numbers, LINE IDs and personal notes are removed. Room photos are not stored in this repo: `app/photos.json` lists image URLs and the browser loads them straight from the original listing, and each dorm links back to that listing. The money plan in the page is an example profile, not real personal figures.
 
 ## What I'd build next
 

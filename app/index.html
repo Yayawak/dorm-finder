@@ -553,7 +553,7 @@ new ResizeObserver(()=>place()).observe(svg.node());
 // ---------- tooltip ----------
 const tip=document.getElementById('tip');
 function showTip(e,d){const r=document.querySelector('main').getBoundingClientRect();const c=d.c;
-  tip.innerHTML=`${LOCAL&&d.img?`<img class="timg" src="${CDN}${esc(d.img)}.jpg" referrerpolicy="no-referrer" alt="" onerror="this.remove()">`:''}<span class="zchip"><i style="background:${ZONES[d.zone][1]}"></i>${esc(ZONES[d.zone][0])}${d.area?' • '+esc(d.area):''}</span><b>${isFav(d.id)?'<span style="color:#e63946">♥</span> ':''}${esc(d.name)}</b>
+  tip.innerHTML=`${d.img?`<img class="timg" src="${CDN}${esc(d.img)}.jpg" referrerpolicy="no-referrer" alt="" onerror="this.remove()">`:''}<span class="zchip"><i style="background:${ZONES[d.zone][1]}"></i>${esc(ZONES[d.zone][0])}${d.area?' • '+esc(d.area):''}</span><b>${isFav(d.id)?'<span style="color:#e63946">♥</span> ':''}${esc(d.name)}</b>
   <div class="g"><span>ค่าเช่าเริ่ม</span><span>${fmt(d.rent)} บาท</span><span>สัญญา</span><span>${esc(d.contract||'ไม่ระบุ — โทรถาม')}</span><span>สถานี</span><span>${esc(c.station)}</span><span>ค่าเดินทาง</span><span>${c.trip===0&&!c.tripText?'0 (เดิน)':esc(c.tripText||c.trip)+' บาท/เที่ยว • '+fmt(c.month)+'/เดือน'}</span>
   <span>ค่าที่พักจริง</span><span>${fmt(d.house)}/เดือน (รวมน้ำไฟ)</span><span>เหลือออม</span><span class="${ok(d)?'ok':'bad'}"><b style="display:inline;font-size:14px">${sgn(d.save)}</b>/เดือน ${ok(d)?'ถึงเป้า':'ไม่ถึงเป้า '+fmt(S.goal)}</span>
   <span>คะแนนรวม</span><span><b style="display:inline;font-size:14px">${d.score}</b>/100 • ~${d.c.min??'–'} นาที</span>${S.status[d.id]?.s?`<span>สถานะ</span><span>${esc(SMAP[S.status[d.id].s][1])}${S.status[d.id].date?' • '+esc(S.status[d.id].date):''}</span>`:''}
@@ -612,7 +612,7 @@ function select(id,keep){sel=id;const d=D.find(x=>x.id==id);if(!d){dr.hidden=tru
   const c=d.c,pct=v=>Math.min(100,v/9000*100);
   dr.innerHTML=`<button class="close" id="cls">ปิด ✕</button><span class="zchip"><i style="background:${ZONES[d.zone][1]}"></i>${esc(ZONES[d.zone][0])}${d.area?' • '+esc(d.area):''}</span>
   <h2>${isRej(d.id)?`<s>${esc(d.name)}</s>`:esc(d.name)}</h2><button class="hbig${isFav(d.id)?' on':''}" id="favB">${isFav(d.id)?'♥ กดใจแล้ว':'♡ กดใจหอนี้'}</button> <button class="hbig rjb${isRej(d.id)?' on':''}" id="rejB">${isRej(d.id)?'↩ เอากลับมา':'✕ ไม่เอาหอนี้'}</button>${isRej(d.id)?`<div class="rjbox"><b>✕ ไม่เอาหอนี้ เพราะ</b><select id="rejR" aria-label="เหตุผลที่ไม่เอา"><option value="">— เลือกเหตุผล —</option>${REJ.map(x=>`<option${x==S.rej[d.id].r?' selected':''}>${esc(x)}</option>`).join('')}</select><input id="rejN" placeholder="โน้ตเพิ่ม (ไม่บังคับ)" value="${esc(S.rej[d.id].note)}"></div>`:''}<div class="note">จากชีต “${esc(d.sheet)}”${d.no?' • #'+d.no:''} • ห่างที่ทำงาน ${d.km} กม. (เส้นตรง)</div>
-  ${LOCAL?'<div class="gal" id="gal"><div class="note" style="grid-column:1/-1">กำลังโหลดรูปจากประกาศ…</div></div>':'<div class="note" style="margin-top:10px">รูปห้องดูได้ในเวอร์ชันในเครื่อง (python3 serve.py) หรือกดปุ่มเปิดประกาศ Renthub ด้านล่าง</div>'}
+  <div class="gal" id="gal"><div class="note" style="grid-column:1/-1">กำลังโหลดรูปจากประกาศ…</div></div><div class="note" style="margin-top:6px">รูปโหลดตรงจากประกาศต้นทาง (ไม่ได้เก็บไว้ในเว็บนี้)</div>
   <div class="figs"><div><span>คะแนนรวม</span><b>${d.score}<small style="font-size:13px;font-weight:500">/100</small></b></div><div><span>ค่าที่พักจริง/เดือน</span><b>${fmt(d.house)}</b></div><div><span>เหลือออม/เดือน</span><b class="${ok(d)?'ok':'bad'}">${sgn(d.save)}</b></div></div>
   <div class="bar"><i style="width:${pct(d.house||0)}%;background:${ok(d)?'var(--ok)':'var(--bad)'}"></i><em style="left:${pct(ceil())}%"></em></div>
   <div class="note">${ok(d)?`ถึงเป้าออม ${fmt(S.goal)} แล้ว เหลือเกินเป้า ${fmt(d.save-S.goal)} บาท/เดือน`:`ไม่ถึงเป้าออม ขาด ${fmt(S.goal-(d.save??0))} บาท/เดือน`} • เส้นดำ = เพดานค่าที่พัก ${fmt(ceil())} (คำนวณจากเป้าออม)</div>
@@ -664,7 +664,7 @@ function select(id,keep){sel=id;const d=D.find(x=>x.id==id);if(!d){dr.hidden=tru
   dr.querySelectorAll('.ckr .bt button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=+b.dataset.v;ckSet(k,{v:S.ck[d.id]?.[k]?.v===v?0:v},true)});
   dr.querySelectorAll('.ckr input').forEach(i=>i.oninput=()=>ckSet(i.dataset.k,{n:i.value},false));
   const det=dr.querySelector('details.ck');if(det)det.ontoggle=()=>{ckOpen=det.open};
-  dr.hidden=false;if(!keep){dr.scrollTop=0;if(LOCAL)loadPhotos(d)}else if(LOCAL&&PH[d.id])drawGal(d);document.getElementById('cls').onclick=()=>{sel=null;dr.hidden=true;render()};
+  dr.hidden=false;if(!keep){dr.scrollTop=0;loadPhotos(d)}else if(PH[d.id])drawGal(d);document.getElementById('cls').onclick=()=>{sel=null;dr.hidden=true;render()};
   render();if(keep)return;const el=document.querySelector(`.card[data-id="${id}"]`);if(el)el.scrollIntoView({block:'nearest'});
   const W=svg.node().clientWidth,H=svg.node().clientHeight,[x,y]=T.apply(P(d.lat,d.lng));if(x>W-460||x<40||y<40||y>H-40){const p=P(d.lat,d.lng);svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity.translate((W-440)/2-T.k*p[0],H/2-T.k*p[1]).scale(T.k))}
 }
@@ -693,7 +693,9 @@ async function setRating(id,v){
 }
 // ---------- photos (local only) ----------
 const PH={};
+let PHS=null;
 async function loadPhotos(d){
+  if(!PH[d.id]&&!LOCAL){try{if(!PHS)PHS=await (await fetch('photos.json')).json()}catch(e){PHS={}}PH[d.id]=PHS[d.id]||(d.img?[CDN+d.img+'.jpg']:[])}
   if(!PH[d.id]){try{const r=await fetch('photos?u='+encodeURIComponent(d.link));const j=await r.json();PH[d.id]=j.photos&&j.photos.length?j.photos:(d.img?[CDN+d.img+'.jpg']:[]);}catch(e){PH[d.id]=d.img?[CDN+d.img+'.jpg']:[]}}
   if(sel==d.id)drawGal(d);
 }
@@ -775,7 +777,7 @@ function openCmp(){const ds=S.cmp.map(id=>D.find(d=>d.id==id)).filter(Boolean);
   const best=(f,dir)=>{const v=ds.map(f).filter(x=>x!=null);if(v.length<2)return null;const b=dir>0?Math.max(...v):Math.min(...v);return v.every(x=>x===b)?null:b};
   const wins=Object.fromEntries(ds.map(d=>[d.id,0]));rows.forEach(([n,f,g,dir])=>{if(n=='g'||!g)return;const b=best(g,dir);if(b!=null)ds.forEach(d=>{if(g(d)===b)wins[d.id]++})});
   const top=Math.max(...Object.values(wins));
-  const img=d=>LOCAL&&d.img?`<img src="${CDN}${esc(d.img)}.jpg" referrerpolicy="no-referrer" alt="" onerror="this.remove()">`:'';
+  const img=d=>d.img?`<img src="${CDN}${esc(d.img)}.jpg" referrerpolicy="no-referrer" alt="" onerror="this.remove()">`:'';
   const o=modal(`<h2>เทียบหอ ${ds.length} แห่ง</h2><div class="note">ช่องสีเขียว = ดีที่สุดในแถวนั้น • คลิกชื่อหอเพื่อเปิดรายละเอียด</div>${addSel}<table class="cmp"><thead><tr><th></th>${ds.map(d=>`<td data-id="${d.id}">${img(d)}<div style="margin-top:6px">${isFav(d.id)?'<span style="color:#e63946">♥</span> ':''}${esc(d.name)}</div><div class="note" style="font-weight:400">${esc(ZONES[d.zone][0])}${d.area?' • '+esc(d.area):''}</div></td>`).join('')}</tr></thead><tbody>
   <tr><th>ชนะกี่แถว</th>${ds.map(d=>`<td class="${wins[d.id]==top&&top>0?'best':''}"><b>${wins[d.id]}</b> แถว${wins[d.id]==top&&top>0?' 🏆':''}</td>`).join('')}</tr>
   ${rows.map(([n,f,g,dir])=>{if(n=='g')return `<tr class="grp"><th colspan="${ds.length+1}">${f}</th></tr>`;const b=g?best(g,dir):null;return `<tr><th>${n}</th>${ds.map(d=>`<td class="${b!=null&&g(d)===b?'best':''}">${f(d)}</td>`).join('')}</tr>`}).join('')}
