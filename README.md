@@ -1,15 +1,21 @@
 # Bangkok Dorm Map — หาหอจากค่าใช้ชีวิตจริง
 
-A personal decision tool I built to pick my first-job dorm in Bangkok.
-Listing sites only filter by **rent**. This map ranks 242 dorms by what they **really cost me each month** — rent, electricity and water, commuting on the days I go to the office, laundry — and checks the result against my salary, savings goal and the cash I have before my first paycheck.
+A decision tool I built while choosing a dorm in Bangkok.
+Listing sites only filter by **rent**. This map ranks 242 dorms by what they **really cost each month** — rent, electricity and water, commuting to a destination, laundry — and checks the result against income, a savings goal and the cash available before the first paycheck.
 
-> เครื่องมือที่ทำขึ้นเองเพื่อเลือกหอตอนเริ่มงานแรกในกรุงเทพ เว็บประกาศกรองได้แค่ค่าเช่า แต่แผนที่นี้จัดอันดับหอ 242 แห่งตาม "ค่าที่พักจริงต่อเดือน" (ค่าเช่า + ไฟน้ำ + ค่าเดินทางตามวันเข้าออฟฟิศ + ซักผ้า) แล้วเทียบกับเงินเดือน เป้าออม และเงินที่มีก่อนเงินเดือนแรกออก
+> เครื่องมือที่ทำขึ้นเองตอนเลือกหอในกรุงเทพ เว็บประกาศกรองได้แค่ค่าเช่า แต่แผนที่นี้จัดอันดับหอ 242 แห่งตาม "ค่าที่พักจริงต่อเดือน" (ค่าเช่า + ไฟน้ำ + ค่าเดินทางตามวันเข้าออฟฟิศ + ซักผ้า) แล้วเทียบกับเงินเดือน เป้าออม และเงินที่มีก่อนเงินเดือนแรกออก
+
+**Live demo:** https://yayawak.github.io/dorm-finder/
 
 ![Map overview](docs/screenshots/s1-map.jpg)
 
+First visit opens a short guide:
+
+<img src="docs/screenshots/s0-intro.jpg" alt="Intro guide" width="640">
+
 ## Why
 
-Moving to Bangkok for a first job, I had ~240 candidate dorms across 11 zones in spreadsheets. A 4,500-baht room 6 km away can cost more than a 6,000-baht room you can walk from, and the move-in cash (deposit + advance + booking fee) decides whether you make it to the first salary. Spreadsheets couldn't show that on a map, so I built one.
+Choosing a dorm in Bangkok, I had ~240 candidates across 11 zones in spreadsheets. A 4,500-baht room 6 km away can cost more than a 6,000-baht room you can walk from, and the move-in cash (deposit + advance + booking fee) decides whether you make it to the first salary. Spreadsheets couldn't show that on a map, so I built one.
 
 ## Features
 
@@ -45,7 +51,7 @@ python3 -m http.server    # state saved in the browser instead
 
 ## About the data
 
-`app/dorms.json` is a **demo dataset**: dorm names, locations, prices and facts from public listings plus my own notes and scores. Phone numbers, LINE IDs and personal notes are removed. Room photos are not stored in this repo: `app/photos.json` lists image URLs and the browser loads them straight from the original listing, and each dorm links back to that listing. The money plan in the page is an example profile, not real personal figures.
+`app/dorms.json` is a **demo dataset**: dorm names, locations, prices and facts from public listings plus my own looks scores. Phone numbers, LINE IDs, personal notes and anything about my real budget, schedule or destination are removed: the destination in the demo is **Asok** as an example, and all money figures are made up. Room photos are not stored in this repo: `app/photos.json` lists image URLs and the browser loads them straight from the original listing, and each dorm links back to that listing. 
 
 ## What I'd build next
 

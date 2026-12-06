@@ -224,13 +224,13 @@ details.ck summary{font-size:14.5px}
 
 <div class="app">
 <header>
-  <div><h1>แผนที่หอพัก</h1><div class="sub">242 หอ • ใจกลาง: ย่านลุมพินี • ข้อมูลเดโม (ซ่อนเบอร์ติดต่อ) • ผูกกับแผนเงิน 6 เดือน (เงินเดือนตัวอย่าง 30,000 • ธ.ค.–พ.ค.)</div></div>
+  <div><h1>แผนที่หอพัก</h1><div class="sub">242 หอ • จุดหมายตัวอย่าง: อโศก • ข้อมูลเดโม • ผูกกับแผนเงิน 6 เดือน (ตัวเลขสมมติ)</div></div>
   <div class="stats" id="stats"></div>
-  <div class="hbtns"><button class="hb" id="bTop">🏆 Top 5 และตั้งค่าเงิน</button><button class="hb" id="bPipe">ติดต่อหอ<b id="nPipe">0</b></button><button class="hb" id="bCmp">เทียบหอ<b id="nCmp">0</b></button></div>
+  <div class="hbtns"><button class="hb" id="bHelp" title="วิธีใช้">วิธีใช้</button><button class="hb" id="bTop">🏆 Top 5 และตั้งค่าเงิน</button><button class="hb" id="bPipe">ติดต่อหอ<b id="nPipe">0</b></button><button class="hb" id="bCmp">เทียบหอ<b id="nCmp">0</b></button></div>
 </header>
 <aside>
   <div class="filters">
-    <div class="row2"><div class="qw"><input type="search" id="q" placeholder="🔍 ค้นชื่อหอ ไทย/อังกฤษ (กด / )" autocomplete="off" aria-label="ค้นชื่อหอ"><div class="qres" id="qres" hidden></div></div><select id="sort"><option value="score">คะแนนรวม สูงสุด</option><option value="save">เหลือออม มากสุด</option><option value="rent">ค่าเช่า ถูกสุด</option><option value="km">ใกล้ที่ทำงาน</option><option value="rating">ความสวยที่ฉันให้ สูงสุด</option></select></div>
+    <div class="row2"><div class="qw"><input type="search" id="q" placeholder="🔍 ค้นชื่อหอ ไทย/อังกฤษ (กด / )" autocomplete="off" aria-label="ค้นชื่อหอ"><div class="qres" id="qres" hidden></div></div><select id="sort"><option value="score">คะแนนรวม สูงสุด</option><option value="save">เหลือออม มากสุด</option><option value="rent">ค่าเช่า ถูกสุด</option><option value="km">ใกล้จุดหมาย</option><option value="rating">ความสวยที่ฉันให้ สูงสุด</option></select></div>
     <div><div class="flabel"><span>โซน</span><span id="zall" style="cursor:pointer;text-decoration:underline">เลือกทั้งหมด</span></div><div class="chips" id="zones"></div></div>
     <div class="range">
       <div><div class="flabel"><span>ค่าเช่าต่ำสุด</span><b id="minv"></b></div><input type="range" id="minp" min="2000" max="8500" step="100" value="2000"></div>
@@ -267,7 +267,7 @@ details.ck summary{font-size:14.5px}
 <script>
 {
 const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),CDN='https://bcdn.renthub.in.th/listing_picture/';
-const BUDGET=6924, DAYS=9, TOWER=[13.72535,100.54655];
+const BUDGET=7000, DAYS=20, TOWER=[13.73747,100.5615];
 const ZONES={lumpini:['ลุมพินี','#e63946'],sathorn:['สาทร','#f3722c'],khlongtoei:['คลองเตย–พระราม 4','#c9a227'],ploenchit:['เพลินจิต–มักกะสัน','#9b5de5'],charoenkrung:['เจริญกรุง–สามย่าน','#8d6e63'],thonburi:['ฝั่งธน (อิสรภาพ)','#f15bb5'],rama9:['พระราม 9–ศูนย์วัฒนธรรม','#4d7ea8'],huaikhwang:['ห้วยขวาง–สุทธิสาร','#6aa84f'],yannawa:['ยานนาวา–พระราม 3','#2a9d8f'],sukhumvit:['สุขุมวิท (ทองหล่อ–อ่อนนุช)','#e76f51'],charoennakhon:['เจริญนคร–คลองสาน','#06a77d']};
 const MRT=[["บางอ้อ",13.79898,100.50979],["บางพลัด",13.79241,100.50489],["สิรินธร",13.78387,100.49333],["บางยี่ขัน",13.77738,100.48526],["บางขุนนนท์",13.76333,100.4733],["จรัญฯ 13",13.74017,100.47071],["ท่าพระ",13.72965,100.47404],["อิสรภาพ",13.73836,100.4857],["สนามไชย",13.74433,100.49462],["สามยอด",13.747,100.5023],["วัดมังกร",13.74221,100.50991],["หัวลำโพง",13.73757,100.51713],["สามย่าน",13.73206,100.53012],["สีลม",13.7292,100.53707],["ลุมพินี",13.72561,100.54572],["คลองเตย",13.72213,100.55437],["ศูนย์สิริกิติ์",13.72267,100.55991],["สุขุมวิท",13.73747,100.5615],["เพชรบุรี",13.74919,100.56342],["พระราม 9",13.75786,100.5653],["ศูนย์วัฒนธรรม",13.76616,100.57012],["ห้วยขวาง",13.77869,100.57357],["สุทธิสาร",13.78949,100.57408],["รัชดาภิเษก",13.799,100.57456]];
 const SILOM=[["สนามกีฬาฯ",13.74651,100.52909],["สยาม",13.74562,100.53422],["ราชดำริ",13.73947,100.53945],["ศาลาแดง",13.72857,100.53434],["ช่องนนทรี",13.7238,100.52933],["เซนต์หลุยส์",13.72082,100.52669],["สุรศักดิ์",13.71927,100.52146],["สะพานตากสิน",13.71878,100.51421],["กรุงธนบุรี",13.72093,100.50272],["วงเวียนใหญ่",13.72108,100.49516],["โพธิ์นิมิตร",13.71924,100.48597],["ตลาดพลู",13.71422,100.47669]];
@@ -282,12 +282,12 @@ const km=(a,b)=>Math.hypot((a[0]-b[0])*111.32,(a[1]-b[1])*111.32*Math.cos(13.73*
 const bG={};const addL=L=>L.forEach((s,i)=>{bG[s[0]]=bG[s[0]]||new Set();if(i)bG[s[0]].add(L[i-1][0]);if(i<L.length-1)bG[s[0]].add(L[i+1][0])});addL(SILOM);addL(SUKH);
 function hops(from,to){const q=[[from,0]],seen=new Set([from]);while(q.length){const [n,d]=q.shift();if(n==to)return d;for(const m of bG[n]||[])if(!seen.has(m)){seen.add(m);q.push([m,d+1])}}return 99}
 const bf=k=>k<=0?0:Math.min(47,17+3*(k-1));
-const LUMI=MRT.findIndex(s=>s[0]=='ลุมพินี');
-const STATIONS=[...MRT.map((s,i)=>({n:s[0],ll:[s[1],s[2]],sys:'MRT',ride:Math.abs(i-LUMI)*2.3,fare:MF[Math.abs(i-LUMI)]||0,route:i==LUMI?'ลงสถานีลุมพินี':`MRT ${s[0]} → ลุมพินี (${Math.abs(i-LUMI)} สถานี) ไม่ต้องต่อสาย`})),
- ...[...SILOM,...SUKH].filter((s,i,a)=>a.findIndex(t=>t[0]==s[0])==i).map(s=>{const kS=hops(s[0],'ศาลาแดง'),kA=hops(s[0],'อโศก');const a=bf(kS)+17,b=bf(kA)+23;const viaS=a<=b;return {n:s[0],ll:[s[1],s[2]],sys:'BTS',ride:viaS?kS*2.3+7+2.3:kA*2.3+7+3*2.3,fare:Math.min(45,Math.min(a,b)),route:viaS?`BTS ${s[0]} → ศาลาแดง (${kS} สถานี) ต่อ MRT สีลม → ลุมพินี`:`BTS ${s[0]} → อโศก (${kA} สถานี) ต่อ MRT สุขุมวิท → ลุมพินี`}})];
+const LUMI=MRT.findIndex(s=>s[0]=='สุขุมวิท'),SLM=MRT.findIndex(s=>s[0]=='สีลม');
+const STATIONS=[...MRT.map((s,i)=>({n:s[0],ll:[s[1],s[2]],sys:'MRT',ride:Math.abs(i-LUMI)*2.3,fare:MF[Math.abs(i-LUMI)]||0,route:i==LUMI?'ลงสถานีสุขุมวิท':`MRT ${s[0]} → สุขุมวิท (${Math.abs(i-LUMI)} สถานี) ไม่ต้องต่อสาย`})),
+ ...[...SILOM,...SUKH].filter((s,i,a)=>a.findIndex(t=>t[0]==s[0])==i).map(s=>{const kS=hops(s[0],'ศาลาแดง'),kA=hops(s[0],'อโศก'),mS=Math.abs(SLM-LUMI);const a=bf(kS)+(MF[mS]||0),b=bf(kA);const viaS=a<b;return {n:s[0],ll:[s[1],s[2]],sys:'BTS',ride:viaS?kS*2.3+7+mS*2.3:kA*2.3+3,fare:Math.min(45,Math.min(a,b)),route:viaS?`BTS ${s[0]} → ศาลาแดง (${kS} สถานี) ต่อ MRT สีลม → สุขุมวิท`:(kA?`BTS ${s[0]} → อโศก (${kA} สถานี) เดินถึงจุดหมาย`:'ลงสถานีอโศก')}})];
 function commute(d){
   const dist=d.km;
-  if(dist<=1.3){const m=Math.round(dist*1.3*12);return {trip:0,month:0,min:m,how:`เดินไปทำงาน ~${m} นาที`,station:'ไม่ต้องใช้รถไฟฟ้า',src:'calc'}}
+  if(dist<=1.3){const m=Math.round(dist*1.3*12);return {trip:0,month:0,min:m,how:`เดินถึงจุดหมาย ~${m} นาที`,station:'ไม่ต้องใช้รถไฟฟ้า',src:'calc'}}
   let best=null;
   for(const s of STATIONS){const w=km([d.lat,d.lng],s.ll)*1300;if(w>2300)continue;const win=w>1000?20:0;const c=s.fare+win;if(!best||c<best.c-0.1||(Math.abs(c-best.c)<.1&&w<best.w))best={s,w,win,c}}
   if(!best)return {trip:null,month:null,how:'ไม่มีสถานีใกล้',station:'–',src:'calc'};
@@ -296,8 +296,8 @@ function commute(d){
 const nums=s=>(String(s||'').match(/\d[\d,]*/g)||[]).map(x=>+x.replace(/,/g,''));
 // ---------- 6-month plan (from Claude Sheet แผนการเงินกรุงเทพ, rev 31) ----------
 // ตัวอย่างโปรไฟล์การเงิน (ตัวเลขสมมติ ไม่ใช่ข้อมูลจริง) — ในเวอร์ชันสาธารณะผู้ใช้จะกรอกเอง
-const PLAN={laundry:433,sal:30000,other:17000,util:1110,trans:1224,days:8.8,goal:6000,family:15000,
-  inc:[45000,30000,30000,30000,30000,30000],row7:[20000,20000,20000,20000,20000,20000],od:[8.8,8.8,8.8,8.8,8.8,8.8],
+const PLAN={laundry:433,sal:30000,other:17000,util:1110,trans:1224,days:20,goal:6000,family:15000,
+  inc:[45000,30000,30000,30000,30000,30000],row7:[20000,20000,20000,20000,20000,20000],od:[20,20,20,20,20,20],
   months:['ธ.ค.','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.']};
 const STATUS=[['sent','ทักไปแล้ว','#4d7ea8'],['replied','หอตอบกลับแล้ว','#c08a00'],['full','เต็ม','#7b4fa8'],['reserved','จองแล้ว','#1e8a4c']];
 const REJ=['หอไม่สวย / แย่มาก','หอสวย แต่แพง ไม่สมราคา','ไกล / เดินทางลำบาก','รีวิวแย่ / ไม่ปลอดภัย','ห้องเล็ก / ของไม่ครบ','หอไม่ตอบ / ติดต่อยาก','อื่นๆ'];
@@ -366,7 +366,7 @@ const BASE={rent:6000,u:{sum:PLAN.util},perDay:PLAN.trans/PLAN.days,mv:{dep:6000
 const ceil=()=>Math.round(PLAN.sal-OTHER()-S.goal);
 function parkOf(d){const dd=DD(d);const t=[dd['ที่จอด'],dd['ที่จอดมอไซค์'],dd['ที่จอดมอไซค์ / รถ']].filter(Boolean).join(' • ');return t||'ยังไม่รู้เรื่องที่จอดมอไซค์ ถามหอ'}
 function applyMode(d){if(!d.cT){d.cT=d.c;d.pT=d.perDay}
-  if(S.mode!='bike'||!(d.cT.month>0)){d.c=d.cT;d.perDay=d.pT;return}
+  if(S.mode!='bike'||d.km<=1.3){d.c=d.cT;d.perDay=d.pT;return}
   const road=Math.round(d.km*1.3*10)/10,trip=road/S.bkKmL*S.bkFuel,day=2*trip+S.bkPark;
   d.perDay=day;d.c={trip:Math.round(trip),month:Math.round(day*DAYS),min:Math.round(road/22*60+5),how:`ขี่มอไซ ~${road} กม./เที่ยว • น้ำมัน ~${Math.round(day)} บ./วัน (${S.bkKmL} กม./ลิตร × ${S.bkFuel} บ./ลิตร${S.bkPark?' + ค่าจอด '+S.bkPark:''})`,station:'ที่จอดมอไซค์: '+parkOf(d),src:'bike',note:`ถ้านั่งรถไฟฟ้า: ${d.cT.how} • ~${fmt(Math.round(d.pT*PLAN.days))} บ./เดือน`}}
 function commuteHtml(d){
@@ -375,7 +375,7 @@ function commuteHtml(d){
   const trDay=d.pT??d.perDay,trM=Math.round(trDay*PLAN.days),bkM=Math.round(bkDay*PLAN.days),[stn0,stw0]=String(T.station||'–').split(' • '),mw=!stw0&&stn0.match(/\s*~?\s*[\d.]+\s*(กม|ม)\.?/),stn=mw?stn0.replace(mw[0],''):stn0,stw=stw0||(mw?'เดิน '+mw[0].trim():'');
   const node=(ic,t,s)=>`<div class="fn"><div class="fi">${ic}</div><b>${esc(t)}</b>${s?`<span>${esc(s)}</span>`:''}</div>`;
   const arr=(ic,t)=>`<div class="fa"><span>${ic} ${esc(t)}</span><i></i></div>`;
-  const home=node('🏠','หอ',short(d.name)),work=node('🏢','ที่ทำงาน','ย่านลุมพินี');
+  const home=node('🏠','หอ',short(d.name)),work=node('🏢','จุดหมาย','อโศก');
   let flow;
   if(walk)flow=home+arr('🚶',`เดิน ~${T.min??'?'} นาที`)+work;
   else if(bike)flow=home+arr('🛵',`${road} กม. • ~${bkMin} นาที`)+work;
@@ -384,7 +384,7 @@ function commuteHtml(d){
   const cards=walk?'':`<div class="mcs">${card('bike','🛵','ขี่มอไซ',bkMin,fmt(Math.round(bkTrip))+' บ.',fmt(Math.round(bkDay))+' บ.',bkM,`น้ำมัน ${S.bkKmL} กม./ลิตร × ${S.bkFuel} บ./ลิตร${S.bkPark?' + ค่าจอด '+S.bkPark:''}`)}${card('train','🚇','รถไฟฟ้า',T.min,T.trip==null?'–':esc(T.tripText??T.trip)+' บ.',T.trip==null?'–':fmt(Math.round(trDay))+' บ.',trM,esc(T.how||''))}</div><div class="note" style="margin-top:4px">กดการ์ดเพื่อสลับวิธีคำนวณ (มีผลทุกหอ)</div>`;
   const cm=d.cm??0,parts=[['ค่าเช่า',d.rent,'#4d7ea8'],['น้ำไฟ',d.u.sum,'#c9a227'],[walk?'เดินทาง (เดิน)':bike?'เดินทาง (มอไซ)':'เดินทาง (รถไฟฟ้า)',cm,'#e63946'],['ซักผ้า',d.lau,'#9b5de5']],tot=d.house;
   const sum=tot==null?'':`<div class="msum"><div class="mst"><span>รวมค่าอยู่จริงต่อเดือน</span><b>${fmt(tot)} บ.</b></div><div class="sbar2">${parts.map(([n,v,c])=>v>0?`<i style="flex:${v};background:${c}" title="${n} ${fmt(v)}"></i>`:'').join('')}</div><div class="mleg">${parts.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} <b>${fmt(v)}</b></span>`).join('')}</div><div class="note">เดินทางคิด ${PLAN.days} วันเข้าออฟฟิศ/เดือน (hybrid)${bike?' • ที่จอด: '+esc(parkOf(d)):''}</div></div>`;
-  return `<div class="sec"><h3>เดินทางไปที่ทำงาน</h3><div class="flow">${flow}</div>${cards}${sum}${walk?'':`<div class="note" style="margin-top:6px;font-size:12px">${T.src=='sheet'?'ค่ารถไฟฟ้าจากชีตที่คำนวณไว้':'รถไฟฟ้าประมาณการ: MRT 17–45 บ. • BTS ต่อ MRT เพดาน 45 บ./เที่ยว • เดินเกิน 1 กม. บวกวิน 20 บ.'}${T.note&&T.src=='sheet'?' • '+esc(T.note):''}</div>`}</div>`}
+  return `<div class="sec"><h3>เดินทางไปจุดหมาย</h3><div class="flow">${flow}</div>${cards}${sum}${walk?'':`<div class="note" style="margin-top:6px;font-size:12px">${T.src=='sheet'?'ค่ารถไฟฟ้าจากชีตที่คำนวณไว้':'รถไฟฟ้าประมาณการ: MRT 17–45 บ. • BTS ต่อ MRT เพดาน 45 บ./เที่ยว • เดินเกิน 1 กม. บวกวิน 20 บ.'}${T.note&&T.src=='sheet'?' • '+esc(T.note):''}</div>`}</div>`}
 const COSTK=['rent','dep','adv','book'];
 const thD=x=>{if(!x)return '';const [y,m,dd]=x.split('-').map(Number);return `${dd} ${['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][m-1]} ${y}`};
 function applyCost(d){const o=S.cost[d.id]||{};d.rent=o.rent??d.rentL;d.mv=moveIn(d);if(o.dep!=null){d.mv.dep=o.dep;d.mv.est=false}if(o.adv!=null){d.mv.adv=o.adv;d.mv.advM=d.rent?Math.round(o.adv/d.rent):0;d.mv.est=false}d.book=o.book??null;d.from=o.from||d.avail||'';d.edited=COSTK.some(k=>o[k]!=null)||!!o.from}
@@ -495,7 +495,7 @@ function place(){
   const tg=gt.append('g').attr('transform',`translate(${tx},${ty})`);
   tg.append('rect').attr('x',-11).attr('y',-11).attr('width',22).attr('height',22).attr('rx',5).attr('fill','var(--ink)').attr('stroke','var(--land)').attr('stroke-width',3);
   tg.append('path').attr('d','M-4 6V-6h8v12M-1 -3h2M-1 1h2').attr('stroke','var(--land)').attr('stroke-width',1.8).attr('fill','none');
-  tg.append('text').attr('class','lbl').attr('x',15).attr('y',5).attr('font-weight',700).text('ที่ทำงาน (ลุมพินี)');
+  tg.append('text').attr('class','lbl').attr('x',15).attr('y',5).attr('font-weight',700).text('จุดหมายตัวอย่าง (อโศก)');
   [1,2,4,6].forEach(r=>{const p=t.apply([P(...TOWER)[0],P(...TOWER)[1]-r*U]);gt.append('text').attr('class','lbl').attr('x',p[0]+3).attr('y',p[1]-3).attr('font-size',12.5).attr('fill','var(--mute)').text(r+' กม.')});
   pins();
 }
@@ -561,7 +561,7 @@ function showTip(e,d){const r=document.querySelector('main').getBoundingClientRe
   <span>ความสวย (ฉัน)</span><span>${d.rating?d.rating+'/5':'ยังไม่ให้'}${rvAvg(d.id)!=null?' • รีวิวฉัน '+f1(rvAvg(d.id))+'/5 ('+rvL(d.id).length+')':''}</span><span>รีวิว</span><span>${d.reviews.length?d.reviews.length+' รายการ':'ยังไม่มี'}</span></div><div class="note" style="margin-top:6px">คลิกหมุดเพื่อดูรายละเอียดทั้งหมด</div>`;
   tip.hidden=false;let x=e.clientX-r.left+16,y=e.clientY-r.top+16;if(x+290>r.width)x-=310;if(y+tip.offsetHeight>r.height)y=r.height-tip.offsetHeight-8;tip.style.left=x+'px';tip.style.top=y+'px'}
 // ---------- filters & list ----------
-const isHidden=d=>(d.sheet=='ใกล้ลุมพินี 40 แห่ง'&&d.rating!=null&&d.rating<3);
+const isHidden=d=>(d.sheet=='ชุดแรก 40 แห่ง'&&d.rating!=null&&d.rating<3);
 const NQ=x=>String(x||'').toLowerCase().replace(/[\s\-_.,()\/@'’]+/g,'');
 const qHit=(d,q)=>(d._n??=NQ(d.name+'|'+d.area+'|'+ZONES[d.zone][0]+'|'+d.id+'|'+(()=>{try{return decodeURIComponent(String(d.link||'').split('/').pop())}catch(e){return ''}})())).includes(q);
 function qMatches(raw){const q=NQ(raw);if(!q)return [];const sw=d=>NQ(d.name).startsWith(q)?0:NQ(d.name).includes(q)?1:2;return D.filter(d=>qHit(d,q)).sort((a,b)=>sw(a)-sw(b)||a.name.localeCompare(b.name,'th'))}
@@ -612,7 +612,7 @@ const dr=document.getElementById('drawer');
 function select(id,keep){sel=id;const d=D.find(x=>x.id==id);if(!d){dr.hidden=true;render();return}
   const c=d.c,pct=v=>Math.min(100,v/9000*100);
   dr.innerHTML=`<button class="close" id="cls">ปิด ✕</button><span class="zchip"><i style="background:${ZONES[d.zone][1]}"></i>${esc(ZONES[d.zone][0])}${d.area?' • '+esc(d.area):''}</span>
-  <h2>${isRej(d.id)?`<s>${esc(d.name)}</s>`:esc(d.name)}</h2><button class="hbig${isFav(d.id)?' on':''}" id="favB">${isFav(d.id)?'♥ กดใจแล้ว':'♡ กดใจหอนี้'}</button> <button class="hbig rjb${isRej(d.id)?' on':''}" id="rejB">${isRej(d.id)?'↩ เอากลับมา':'✕ ไม่เอาหอนี้'}</button>${isRej(d.id)?`<div class="rjbox"><b>✕ ไม่เอาหอนี้ เพราะ</b><select id="rejR" aria-label="เหตุผลที่ไม่เอา"><option value="">— เลือกเหตุผล —</option>${REJ.map(x=>`<option${x==S.rej[d.id].r?' selected':''}>${esc(x)}</option>`).join('')}</select><input id="rejN" placeholder="โน้ตเพิ่ม (ไม่บังคับ)" value="${esc(S.rej[d.id].note)}"></div>`:''}<div class="note">จากชีต “${esc(d.sheet)}”${d.no?' • #'+d.no:''} • ห่างที่ทำงาน ${d.km} กม. (เส้นตรง)</div>
+  <h2>${isRej(d.id)?`<s>${esc(d.name)}</s>`:esc(d.name)}</h2><button class="hbig${isFav(d.id)?' on':''}" id="favB">${isFav(d.id)?'♥ กดใจแล้ว':'♡ กดใจหอนี้'}</button> <button class="hbig rjb${isRej(d.id)?' on':''}" id="rejB">${isRej(d.id)?'↩ เอากลับมา':'✕ ไม่เอาหอนี้'}</button>${isRej(d.id)?`<div class="rjbox"><b>✕ ไม่เอาหอนี้ เพราะ</b><select id="rejR" aria-label="เหตุผลที่ไม่เอา"><option value="">— เลือกเหตุผล —</option>${REJ.map(x=>`<option${x==S.rej[d.id].r?' selected':''}>${esc(x)}</option>`).join('')}</select><input id="rejN" placeholder="โน้ตเพิ่ม (ไม่บังคับ)" value="${esc(S.rej[d.id].note)}"></div>`:''}<div class="note">จากชีต “${esc(d.sheet)}”${d.no?' • #'+d.no:''} • ห่างจุดหมาย ${d.km} กม. (เส้นตรง)</div>
   <div class="gal" id="gal"><div class="note" style="grid-column:1/-1">กำลังโหลดรูปจากประกาศ…</div></div><div class="note" style="margin-top:6px">รูปโหลดตรงจากประกาศต้นทาง (ไม่ได้เก็บไว้ในเว็บนี้)</div>
   <div class="figs"><div><span>คะแนนรวม</span><b>${d.score}<small style="font-size:13px;font-weight:500">/100</small></b></div><div><span>ค่าที่พักจริง/เดือน</span><b>${fmt(d.house)}</b></div><div><span>เหลือออม/เดือน</span><b class="${ok(d)?'ok':'bad'}">${sgn(d.save)}</b></div></div>
   <div class="bar"><i style="width:${pct(d.house||0)}%;background:${ok(d)?'var(--ok)':'var(--bad)'}"></i><em style="left:${pct(ceil())}%"></em></div>
@@ -685,7 +685,7 @@ async function initDb(){
 async function setRating(id,v){
   const d=D.find(x=>x.id==id);OV[id]=v;applyOV();select(id,true);
   const say=t=>{const mm=document.getElementById('ratemsg');if(mm)mm.textContent=t};
-  const hid=v!=null&&v<3&&d.sheet=='ใกล้ลุมพินี 40 แห่ง'?' • หอนี้จะถูกซ่อนจากแผนที่ (เปิด "แสดงหอที่ซ่อน" เพื่อดู)':'';
+  const hid=v!=null&&v<3&&d.sheet=='ชุดแรก 40 แห่ง'?' • หอนี้จะถูกซ่อนจากแผนที่ (เปิด "แสดงหอที่ซ่อน" เพื่อดู)':'';
   try{
     if(MODE=='file'){const r=await fetch('save-rating',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,rating:v,name:d.name})});if(!r.ok)throw 0;say('บันทึกลงไฟล์ ratings.json แล้ว'+hid)}
     else if(MODE=='db'){await DB.collection('ratings').doc(id).set({rating:v,at:new Date().toISOString()});say('บันทึกแล้ว'+hid)}
@@ -741,7 +741,7 @@ function findGo(id){const d=D.find(x=>x.id==id);if(!d)return;if(!st.zones.has(d.
 function openTop(){
   const numIn=(k,n,step)=>`<label class="num"><span>${n}</span><input type="number" data-k="${k}" step="${step||100}" min="0" value="${S[k]}"></label>`;
   const o=modal(`<h2>Top 5 และตั้งค่าเงิน</h2><div class="note">คะแนนรวม 0–100 คำนวณจากน้ำหนักด้านซ้าย • จัดอันดับจากหอที่แสดงตามตัวกรองตอนนี้ • ทุกค่าบันทึกอัตโนมัติ</div>
-  <div class="cols"><div><h3>เงินตามแผน 6 เดือน</h3>${numIn('goal','เป้าออม/เดือน (แผน 6,000)')}${numIn('start','เงินสดตั้งต้น (นอกจากเงินครอบครัว 15,000)')}${numIn('moving','ค่าขนย้าย/ของเข้าหอ')}${numIn('payday','เงินเดือนแรกออกหลังย้ายเข้า (วัน)',1)}<h3 style="margin-top:14px">เดินทางไปทำงาน</h3><label class="num"><span>วิธีเดินทาง (หอที่เดินไม่ถึง)</span><select id="modeSel"><option value="bike"${S.mode=='bike'?' selected':''}>ขี่มอไซค์</option><option value="train"${S.mode=='train'?' selected':''}>รถไฟฟ้า / รถเมล์</option></select></label>${numIn('bkKmL','มอไซค์วิ่งได้กี่ กม./ลิตร',1)}${numIn('bkFuel','ราคาน้ำมัน บาท/ลิตร',1)}${numIn('bkPark','ค่าจอดมอไซค์ที่ทำงาน บาท/วัน',5)}<div class="note">มอไซค์: ระยะถนน ≈ ระยะตรง × 1.3 ไป-กลับวันละ 2 เที่ยว คิดตามวันเข้าออฟฟิศในแผน • หอที่เดินถึงได้ไม่มีค่าเดินทาง</div><h3 style="margin-top:14px">ซัก + อบผ้า</h3>${numIn('lpW','ค่าซักต่อตะกร้า',10)}${numIn('lpD','ค่าอบต่อตะกร้า',10)}${numIn('lpB','จำนวนตะกร้าต่อครั้ง (ขาว / สี+ถุงเท้า)',1)}${numIn('lpT','ซักกี่ครั้งต่อสัปดาห์',0.5)}<div class="note">ค่าซักอบ/เดือน = ตะกร้า × ครั้ง/สัปดาห์ × 4.33 × (ซัก + อบ) • แผนการเงินเดิมเผื่อไว้แล้ว 433 จึงหักออกก่อนรวม • หอไหนมีบริการซักอบราคาอื่น ใส่ในหน้ารายละเอียดหอนั้น</div>
+  <div class="cols"><div><h3>เงินตามแผน 6 เดือน</h3>${numIn('goal','เป้าออม/เดือน (แผน 6,000)')}${numIn('start','เงินสดตั้งต้น (นอกจากเงินครอบครัว 15,000)')}${numIn('moving','ค่าขนย้าย/ของเข้าหอ')}${numIn('payday','เงินเดือนแรกออกหลังย้ายเข้า (วัน)',1)}<h3 style="margin-top:14px">เดินทางไปจุดหมาย</h3><label class="num"><span>วิธีเดินทาง (หอที่เดินไม่ถึง)</span><select id="modeSel"><option value="bike"${S.mode=='bike'?' selected':''}>ขี่มอไซค์</option><option value="train"${S.mode=='train'?' selected':''}>รถไฟฟ้า / รถเมล์</option></select></label>${numIn('bkKmL','มอไซค์วิ่งได้กี่ กม./ลิตร',1)}${numIn('bkFuel','ราคาน้ำมัน บาท/ลิตร',1)}${numIn('bkPark','ค่าจอดมอไซค์ที่จุดหมาย บาท/วัน',5)}<div class="note">มอไซค์: ระยะถนน ≈ ระยะตรง × 1.3 ไป-กลับวันละ 2 เที่ยว คิดตามวันเข้าออฟฟิศในแผน • หอที่เดินถึงได้ไม่มีค่าเดินทาง</div><h3 style="margin-top:14px">ซัก + อบผ้า</h3>${numIn('lpW','ค่าซักต่อตะกร้า',10)}${numIn('lpD','ค่าอบต่อตะกร้า',10)}${numIn('lpB','จำนวนตะกร้าต่อครั้ง (ขาว / สี+ถุงเท้า)',1)}${numIn('lpT','ซักกี่ครั้งต่อสัปดาห์',0.5)}<div class="note">ค่าซักอบ/เดือน = ตะกร้า × ครั้ง/สัปดาห์ × 4.33 × (ซัก + อบ) • แผนการเงินเดิมเผื่อไว้แล้ว 433 จึงหักออกก่อนรวม • หอไหนมีบริการซักอบราคาอื่น ใส่ในหน้ารายละเอียดหอนั้น</div>
   <div class="note" id="ceilN"></div>
   <h3 style="margin-top:18px">น้ำหนักคะแนน</h3>${WK.map(([k,n,col])=>`<div class="wt"><span><i style="background:${col}"></i>${n}</span><input type="range" min="0" max="100" step="5" data-w="${k}" value="${S.w[k]}"><b id="w_${k}">${S.w[k]}</b></div>`).join('')}
   <div class="note" style="margin-top:6px">สูตร: คะแนนรวม = ผลรวม (น้ำหนัก × คะแนนด้านนั้น 0–1) ÷ น้ำหนักรวม × 100 • ราคา = เงินเหลือออมเทียบกับหออื่น • เดินทาง = 8 นาทีได้เต็ม 55 นาทีได้ 0 • ความสวย = คะแนน 1–5 ที่ฉันให้ (ถ้ายังไม่ให้ ใช้ดาวความสวยและปีของรูปในชีต) • รีวิวของฉัน = ค่าเฉลี่ยทุกรีวิวที่เพิ่ม (75%) + สัดส่วนเช็กลิสต์ที่ผ่าน (25%) • รีวิวออนไลน์ = Google/Renthub • ด้านที่ยังไม่มีข้อมูลนับเป็นกลาง (0.5)</div>
@@ -768,7 +768,7 @@ function openCmp(){const ds=S.cmp.map(id=>D.find(d=>d.id==id)).filter(Boolean);
     ['g','เงิน'],['ค่าเช่า',d=>fmt(d.rent),d=>d.rent,-1],['ค่าไฟ + น้ำ',d=>fmt(d.u.sum)+(d.u.est?' (ใช้ค่าแผน)':''),d=>d.u.sum,-1],['เดินทาง/เดือน',d=>fmt(d.cm),d=>d.cm,-1],['ซัก + อบผ้า/เดือน',d=>fmt(d.lau),d=>d.lau,-1],
     ['ค่าที่พักจริง/เดือน',d=>fmt(d.house),d=>d.house,-1],['เหลือออม/เดือน',d=>`<span class="${ok(d)?'ok':'bad'}">${sgn(d.save)}</span>`,d=>d.save,1],['เงินก้อนเข้าหอ',d=>fmt(d.need)+(d.mv.est?' (ประมาณ)':''),d=>d.need,-1],
     ['เงินสดต่ำสุดใน 6 เดือน',d=>`<span class="${Math.min(...d.sim)<0?'bad':''}">${sgn(Math.min(...d.sim))}</span>`,d=>Math.min(...d.sim),1],['มัดจำ + ล่วงหน้า',d=>esc(d.mv.txt)],
-    ['g','เดินทาง'],['เวลาเดินทาง',d=>'~'+(d.c.min??'–')+' นาที',d=>d.c.min,-1],['ห่างที่ทำงาน',d=>d.km+' กม.',d=>d.km,-1],['สถานี',d=>esc(d.c.station)],
+    ['g','เดินทาง'],['เวลาเดินทาง',d=>'~'+(d.c.min??'–')+' นาที',d=>d.c.min,-1],['ห่างจุดหมาย',d=>d.km+' กม.',d=>d.km,-1],['สถานี',d=>esc(d.c.station)],
     ['g','คะแนนและรีวิว'],['ความสวยที่ฉันให้',d=>d.rating?d.rating+'/5':'–',d=>d.rating,1],['รีวิวของฉัน (เฉลี่ย)',d=>rvAvg(d.id)!=null?`<b>${f1(rvAvg(d.id))}/5</b> <span class="note">จาก ${rvL(d.id).length} รีวิว</span>`:'–',d=>rvAvg(d.id),1],
     ['Google',d=>d.google!=null?d.google.toFixed(1)+'★':'–',d=>d.google,1],['สภาพห้อง (ชีต)',d=>esc(DD(d)['ความสวย (ดูจากรูป)']||d.looks||'–')],['สัญญา',d=>esc(d.contract||'ไม่ระบุ')],['ข้อควรระวัง',d=>`<span class="bad">${esc(d.warn||'–')}</span>`],
     ['สถานะ',d=>S.status[d.id]?.s?esc(SMAP[S.status[d.id].s][1])+(S.status[d.id].date?' • '+esc(S.status[d.id].date):''):'–'],['ฉันกดใจ',d=>isFav(d.id)?'<span style="color:#e63946">♥</span>':'–']];
@@ -796,4 +796,22 @@ function openPipe(){const items=Object.entries(S.status).map(([id,o])=>({d:D.fin
   o.querySelectorAll('.pitem').forEach(x=>x.onclick=()=>goSel(x.dataset.id))}
 document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if(document.getElementById('modal')){closeModal();return}if(sel){sel=null;dr.hidden=true;render()}});
 }
+
+// ---------- first-visit intro ----------
+function intro(){
+  const o=modal(`<div style="max-width:640px"><h2>แผนที่หอพัก ใช้ยังไง</h2>
+  <p>เว็บนี้จัดอันดับหอในกรุงเทพจาก <b>ค่าที่พักจริงต่อเดือน</b> ไม่ใช่แค่ค่าเช่า คือ ค่าเช่า + ไฟน้ำ + ค่าเดินทางไปจุดหมาย + ค่าซักผ้า แล้วดูว่าเหลือเงินออมถึงเป้าไหม</p>
+  <ol style="padding-left:20px;line-height:1.7">
+   <li><b>จุดบนแผนที่ = หอ 1 แห่ง</b> สีบอกโซน จุดทึบ = ออมถึงเป้า จุดกลวง = ไม่ถึง ตัวเลขในจุด = คะแนนความสวย</li>
+   <li><b>คลิกจุดหรือชื่อหอทางซ้าย</b> เพื่อดูรูป ค่าใช้จ่ายแยกรายการ เงินก้อนตอนย้ายเข้า และลิงก์ไปประกาศ</li>
+   <li><b>🏆 Top 5 และตั้งค่าเงิน</b> เปลี่ยนเป้าออม วิธีเดินทาง (มอไซ/รถไฟฟ้า) และน้ำหนักคะแนน แล้วดู 5 อันดับแรก</li>
+   <li><b>♥ กดใจ</b>, <b>+ เทียบ</b> (สูงสุด 4 หอ) และ <b>ติดต่อหอ</b> ไว้จดว่าทักหอไหนไปแล้ว ทุกอย่างเก็บไว้ในเบราว์เซอร์นี้เท่านั้น</li>
+  </ol>
+  <div class="note">ข้อมูลเดโม: จุดหมายตัวอย่างคือย่านอโศก ตัวเลขเงินเป็นค่าสมมติ ราคาและห้องว่างอาจเปลี่ยนแล้ว เช็กกับประกาศต้นทางก่อนตัดสินใจ</div>
+  <p style="margin-top:16px"><button class="hb" id="introGo" style="background:var(--ink);color:var(--panel)">เริ่มใช้งาน</button></p></div>`);
+  o.querySelector('.mbox').style.width='min(700px,94vw)';o.querySelector('#introGo').onclick=closeModal;
+  try{localStorage.setItem('dormIntroSeen','1')}catch(e){}
+}
+document.getElementById('bHelp').onclick=intro;
+try{if(!localStorage.getItem('dormIntroSeen'))setTimeout(intro,400)}catch(e){}
 </script>
