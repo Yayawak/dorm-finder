@@ -223,7 +223,7 @@ details.ck summary{font-size:14.5px}
 
 <div class="app">
 <header>
-  <div><h1>แผนที่หอพัก</h1><div class="sub">242 หอ • ที่ทำงาน ลุมพินีทาวเวอร์ • ผูกกับแผนเงิน 6 เดือน (เงินเดือนตัวอย่าง 30,000 • ธ.ค.–พ.ค.)</div></div>
+  <div><h1>แผนที่หอพัก</h1><div class="sub">242 หอ • ใจกลาง: ย่านลุมพินี • ข้อมูลเดโม (ซ่อนเบอร์ติดต่อ) • ผูกกับแผนเงิน 6 เดือน (เงินเดือนตัวอย่าง 30,000 • ธ.ค.–พ.ค.)</div></div>
   <div class="stats" id="stats"></div>
   <div class="hbtns"><button class="hb" id="bTop">🏆 Top 5 และตั้งค่าเงิน</button><button class="hb" id="bPipe">ติดต่อหอ<b id="nPipe">0</b></button><button class="hb" id="bCmp">เทียบหอ<b id="nCmp">0</b></button></div>
 </header>
@@ -374,7 +374,7 @@ function commuteHtml(d){
   const trDay=d.pT??d.perDay,trM=Math.round(trDay*PLAN.days),bkM=Math.round(bkDay*PLAN.days),[stn0,stw0]=String(T.station||'–').split(' • '),mw=!stw0&&stn0.match(/\s*~?\s*[\d.]+\s*(กม|ม)\.?/),stn=mw?stn0.replace(mw[0],''):stn0,stw=stw0||(mw?'เดิน '+mw[0].trim():'');
   const node=(ic,t,s)=>`<div class="fn"><div class="fi">${ic}</div><b>${esc(t)}</b>${s?`<span>${esc(s)}</span>`:''}</div>`;
   const arr=(ic,t)=>`<div class="fa"><span>${ic} ${esc(t)}</span><i></i></div>`;
-  const home=node('🏠','หอ',short(d.name)),work=node('🏢','ลุมพินีทาวเวอร์','ที่ทำงาน');
+  const home=node('🏠','หอ',short(d.name)),work=node('🏢','ที่ทำงาน','ย่านลุมพินี');
   let flow;
   if(walk)flow=home+arr('🚶',`เดิน ~${T.min??'?'} นาที`)+work;
   else if(bike)flow=home+arr('🛵',`${road} กม. • ~${bkMin} นาที`)+work;
@@ -383,7 +383,7 @@ function commuteHtml(d){
   const cards=walk?'':`<div class="mcs">${card('bike','🛵','ขี่มอไซ',bkMin,fmt(Math.round(bkTrip))+' บ.',fmt(Math.round(bkDay))+' บ.',bkM,`น้ำมัน ${S.bkKmL} กม./ลิตร × ${S.bkFuel} บ./ลิตร${S.bkPark?' + ค่าจอด '+S.bkPark:''}`)}${card('train','🚇','รถไฟฟ้า',T.min,T.trip==null?'–':esc(T.tripText??T.trip)+' บ.',T.trip==null?'–':fmt(Math.round(trDay))+' บ.',trM,esc(T.how||''))}</div><div class="note" style="margin-top:4px">กดการ์ดเพื่อสลับวิธีคำนวณ (มีผลทุกหอ)</div>`;
   const cm=d.cm??0,parts=[['ค่าเช่า',d.rent,'#4d7ea8'],['น้ำไฟ',d.u.sum,'#c9a227'],[walk?'เดินทาง (เดิน)':bike?'เดินทาง (มอไซ)':'เดินทาง (รถไฟฟ้า)',cm,'#e63946'],['ซักผ้า',d.lau,'#9b5de5']],tot=d.house;
   const sum=tot==null?'':`<div class="msum"><div class="mst"><span>รวมค่าอยู่จริงต่อเดือน</span><b>${fmt(tot)} บ.</b></div><div class="sbar2">${parts.map(([n,v,c])=>v>0?`<i style="flex:${v};background:${c}" title="${n} ${fmt(v)}"></i>`:'').join('')}</div><div class="mleg">${parts.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} <b>${fmt(v)}</b></span>`).join('')}</div><div class="note">เดินทางคิด ${PLAN.days} วันเข้าออฟฟิศ/เดือน (hybrid)${bike?' • ที่จอด: '+esc(parkOf(d)):''}</div></div>`;
-  return `<div class="sec"><h3>เดินทางไปลุมพินีทาวเวอร์</h3><div class="flow">${flow}</div>${cards}${sum}${walk?'':`<div class="note" style="margin-top:6px;font-size:12px">${T.src=='sheet'?'ค่ารถไฟฟ้าจากชีตที่คำนวณไว้':'รถไฟฟ้าประมาณการ: MRT 17–45 บ. • BTS ต่อ MRT เพดาน 45 บ./เที่ยว • เดินเกิน 1 กม. บวกวิน 20 บ.'}${T.note&&T.src=='sheet'?' • '+esc(T.note):''}</div>`}</div>`}
+  return `<div class="sec"><h3>เดินทางไปที่ทำงาน</h3><div class="flow">${flow}</div>${cards}${sum}${walk?'':`<div class="note" style="margin-top:6px;font-size:12px">${T.src=='sheet'?'ค่ารถไฟฟ้าจากชีตที่คำนวณไว้':'รถไฟฟ้าประมาณการ: MRT 17–45 บ. • BTS ต่อ MRT เพดาน 45 บ./เที่ยว • เดินเกิน 1 กม. บวกวิน 20 บ.'}${T.note&&T.src=='sheet'?' • '+esc(T.note):''}</div>`}</div>`}
 const COSTK=['rent','dep','adv','book'];
 const thD=x=>{if(!x)return '';const [y,m,dd]=x.split('-').map(Number);return `${dd} ${['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][m-1]} ${y}`};
 function applyCost(d){const o=S.cost[d.id]||{};d.rent=o.rent??d.rentL;d.mv=moveIn(d);if(o.dep!=null){d.mv.dep=o.dep;d.mv.est=false}if(o.adv!=null){d.mv.adv=o.adv;d.mv.advM=d.rent?Math.round(o.adv/d.rent):0;d.mv.est=false}d.book=o.book??null;d.from=o.from||d.avail||'';d.edited=COSTK.some(k=>o[k]!=null)||!!o.from}
@@ -494,7 +494,7 @@ function place(){
   const tg=gt.append('g').attr('transform',`translate(${tx},${ty})`);
   tg.append('rect').attr('x',-11).attr('y',-11).attr('width',22).attr('height',22).attr('rx',5).attr('fill','var(--ink)').attr('stroke','var(--land)').attr('stroke-width',3);
   tg.append('path').attr('d','M-4 6V-6h8v12M-1 -3h2M-1 1h2').attr('stroke','var(--land)').attr('stroke-width',1.8).attr('fill','none');
-  tg.append('text').attr('class','lbl').attr('x',15).attr('y',5).attr('font-weight',700).text('ลุมพินีทาวเวอร์ (ที่ทำงาน)');
+  tg.append('text').attr('class','lbl').attr('x',15).attr('y',5).attr('font-weight',700).text('ที่ทำงาน (ลุมพินี)');
   [1,2,4,6].forEach(r=>{const p=t.apply([P(...TOWER)[0],P(...TOWER)[1]-r*U]);gt.append('text').attr('class','lbl').attr('x',p[0]+3).attr('y',p[1]-3).attr('font-size',12.5).attr('fill','var(--mute)').text(r+' กม.')});
   pins();
 }
